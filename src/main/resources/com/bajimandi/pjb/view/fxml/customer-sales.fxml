@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bajimandi.pjb.controller.CustomerSaleListController"
+            fitToWidth="true" style="-fx-background-color: #f8fafc;"
+            stylesheets="@../css/main.css, @../css/components.css">
+
+    <VBox spacing="18.0" style="-fx-background-color: #f8fafc;">
+        <padding>
+            <Insets top="20.0" right="24.0" bottom="30.0" left="24.0"/>
+        </padding>
+
+        <!-- Top Header & Actions -->
+        <HBox alignment="CENTER_LEFT" spacing="16.0"
+              style="-fx-background-color: #ffffff; -fx-padding: 16px 20px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+
+            <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                <HBox spacing="10.0" alignment="CENTER_LEFT">
+                    <Label text="🛒" style="-fx-font-size: 20px;"/>
+                    <Label text="Customer Sales (Vikri) / ग्राहक विक्री व उधारी"
+                           style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                </HBox>
+                <Label text="Issue sales invoices to buyers, record cash/credit (Udhari) sales, and track outstanding receivables"
+                       style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+            </VBox>
+
+            <HBox spacing="10.0" alignment="CENTER_RIGHT">
+                <Button fx:id="btnRefresh" text="🔄 Refresh" onAction="#handleRefresh"
+                        styleClass="btn, btn-secondary"/>
+                <Button fx:id="btnNewSale" text="+ New Customer Sale / नवीन विक्री" onAction="#handleNewSale"
+                        styleClass="btn, btn-primary"
+                        style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;"/>
+            </HBox>
+        </HBox>
+
+        <!-- 4 KPI Summary Cards -->
+        <GridPane hgap="16.0" vgap="16.0">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="25.0"/>
+                <ColumnConstraints percentWidth="25.0"/>
+                <ColumnConstraints percentWidth="25.0"/>
+                <ColumnConstraints percentWidth="25.0"/>
+            </columnConstraints>
+
+            <!-- 1. Today's Customer Sales -->
+            <VBox styleClass="kpi-card, kpi-card-success" GridPane.columnIndex="0">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="📅" style="-fx-font-size: 16px;"/>
+                    <Label text="TODAY'S CUSTOMER SALES" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblStatTodaySales" text="₹ 0.00" styleClass="kpi-value"
+                       style="-fx-text-fill: #15803d;"/>
+                <Label fx:id="lblStatTodayCount" text="0 finalized invoices" styleClass="kpi-subtitle"/>
+            </VBox>
+
+            <!-- 2. Filtered Period Sales -->
+            <VBox styleClass="kpi-card, kpi-card-primary" GridPane.columnIndex="1">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="📊" style="-fx-font-size: 16px;"/>
+                    <Label text="PERIOD SALES TOTAL" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblStatPeriodSales" text="₹ 0.00" styleClass="kpi-value"
+                       style="-fx-text-fill: #1d4ed8;"/>
+                <Label fx:id="lblStatPeriodCount" text="0 matching invoices" styleClass="kpi-subtitle"/>
+            </VBox>
+
+            <!-- 3. Total Outstanding Receivable -->
+            <VBox styleClass="kpi-card, kpi-card-danger" GridPane.columnIndex="2">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="⚠️" style="-fx-font-size: 16px;"/>
+                    <Label text="TOTAL OUTSTANDING" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblStatTotalOutstanding" text="₹ 0.00" styleClass="kpi-value"
+                       style="-fx-text-fill: #b91c1c;"/>
+                <Label text="Pending customer credit (Udhari)" styleClass="kpi-subtitle"/>
+            </VBox>
+
+            <!-- 4. Draft Invoices -->
+            <VBox styleClass="kpi-card, kpi-card-warning" GridPane.columnIndex="3">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="📝" style="-fx-font-size: 16px;"/>
+                    <Label text="PENDING DRAFTS" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblStatDraftsCount" text="0" styleClass="kpi-value"
+                       style="-fx-text-fill: #d97706;"/>
+                <Label text="Unfinalized draft invoices" styleClass="kpi-subtitle"/>
+            </VBox>
+        </GridPane>
+
+        <!-- Filters & Search Toolbar -->
+        <VBox styleClass="card" spacing="12.0">
+            <!-- Row 1: Search & Basic Filters -->
+            <HBox spacing="12.0" alignment="CENTER_LEFT">
+                <TextField fx:id="txtSearch" promptText="🔍 Search by Invoice No, Customer, Business, or Mobile..."
+                           HBox.hgrow="ALWAYS" prefHeight="36.0" style="-fx-font-size: 13px;"/>
+                <Button fx:id="btnClearSearch" text="✕" onAction="#handleClearSearch"
+                        styleClass="btn, btn-secondary" prefHeight="36.0" prefWidth="36.0"/>
+
+                <ComboBox fx:id="cmbStatusFilter" prefWidth="160.0" prefHeight="36.0"/>
+                <ComboBox fx:id="cmbCustomerFilter" prefWidth="220.0" prefHeight="36.0"
+                          promptText="All Customers"/>
+            </HBox>
+
+            <!-- Row 2: Date Filters & Sorting -->
+            <HBox spacing="12.0" alignment="CENTER_LEFT">
+                <Label text="From:" style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 12px;"/>
+                <DatePicker fx:id="dpFromDate" prefWidth="135.0" prefHeight="34.0"/>
+
+                <Label text="To:" style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 12px;"/>
+                <DatePicker fx:id="dpToDate" prefWidth="135.0" prefHeight="34.0"/>
+
+                <Button fx:id="btnClearDates" text="Clear Dates" onAction="#handleClearDates"
+                        styleClass="btn, btn-secondary" prefHeight="34.0"/>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <Label text="Sort By:" style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 12px;"/>
+                <ComboBox fx:id="cmbSortBy" prefWidth="180.0" prefHeight="34.0"/>
+
+                <Button fx:id="btnClearFilters" text="Reset All Filters" onAction="#handleClearFilters"
+                        styleClass="btn, btn-outline" prefHeight="34.0"/>
+            </HBox>
+        </VBox>
+
+        <!-- Sales Invoices Table -->
+        <VBox styleClass="card" spacing="10.0" VBox.vgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Label text="Sales Invoices List / विक्री पावत्या" styleClass="card-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblRecordCount" text="Showing 0 invoices"
+                       style="-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-font-weight: bold;"/>
+            </HBox>
+
+            <!-- Loading Indicator -->
+            <HBox fx:id="boxLoading" alignment="CENTER_LEFT" spacing="8.0" visible="false" managed="false"
+                  style="-fx-background-color: #eff6ff; -fx-padding: 6px 12px; -fx-background-radius: 4px;">
+                <ProgressIndicator prefWidth="14.0" prefHeight="14.0"/>
+                <Label text="Loading customer sales records..." style="-fx-font-size: 11px; -fx-text-fill: #1d4ed8; -fx-font-weight: bold;"/>
+            </HBox>
+
+            <TableView fx:id="tblSales" prefHeight="420.0" VBox.vgrow="ALWAYS"
+                       style="-fx-border-color: #e2e8f0; -fx-border-width: 1px; -fx-background-radius: 6px;">
+                <columns>
+                    <TableColumn fx:id="colInvoiceNo" text="Invoice No" prefWidth="135.0" style="-fx-alignment: CENTER;"/>
+                    <TableColumn fx:id="colSaleDate" text="Date" prefWidth="95.0" style="-fx-alignment: CENTER;"/>
+                    <TableColumn fx:id="colCustomer" text="Customer / Buyer" prefWidth="180.0"/>
+                    <TableColumn fx:id="colGrossTotal" text="Gross (₹)" prefWidth="110.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colDiscount" text="Discount (₹)" prefWidth="95.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colNetTotal" text="Net Total (₹)" prefWidth="120.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colPaidAmount" text="Paid (₹)" prefWidth="105.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colOutstanding" text="Outstanding (₹)" prefWidth="120.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colStatus" text="Status" prefWidth="95.0" style="-fx-alignment: CENTER;"/>
+                    <TableColumn fx:id="colPaymentStatus" text="Payment" prefWidth="110.0" style="-fx-alignment: CENTER;"/>
+                    <TableColumn fx:id="colActions" text="Actions" prefWidth="240.0" style="-fx-alignment: CENTER;"/>
+                </columns>
+                <placeholder>
+                    <VBox alignment="CENTER" spacing="6.0" style="-fx-padding: 30px;">
+                        <Label text="🛒" style="-fx-font-size: 28px; -fx-opacity: 0.6;"/>
+                        <Label fx:id="lblTablePlaceholder" text="No customer sales invoices found."
+                               style="-fx-font-size: 14px; -fx-text-fill: #64748b; -fx-font-weight: bold;"/>
+                        <Label text="Click '+ New Customer Sale' above to create a cash or credit (Udhari) sales invoice."
+                               style="-fx-font-size: 12px; -fx-text-fill: #94a3b8;"/>
+                    </VBox>
+                </placeholder>
+            </TableView>
+        </VBox>
+
+    </VBox>
+</ScrollPane>
+

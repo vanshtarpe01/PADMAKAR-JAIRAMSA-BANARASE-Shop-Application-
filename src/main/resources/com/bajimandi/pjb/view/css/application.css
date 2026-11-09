@@ -1,0 +1,226 @@
+/* ==============================================================================
+ * Bajimandi Management System - Application Stylesheet
+ * Clean, professional modern desktop styling for Mandi Operations
+ * ============================================================================== */
+
+.root {
+    -fx-font-family: "Segoe UI", "Nirmala UI", "Arial Unicode MS", "Roboto", sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #f4f6f8;
+}
+
+.root-pane {
+    -fx-background-color: #f4f6f8;
+}
+
+/* --- Header Bar --- */
+.header-bar {
+    -fx-background-color: #1b5e20;
+    -fx-padding: 16px 32px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.15), 6, 0, 0, 2);
+}
+
+.app-logo-badge {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 8px;
+    -fx-min-width: 44px;
+    -fx-min-height: 44px;
+    -fx-max-width: 44px;
+    -fx-max-height: 44px;
+    -fx-alignment: center;
+}
+
+.app-logo-text {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1b5e20;
+}
+
+.header-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+}
+
+.header-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #c8e6c9;
+}
+
+.version-badge {
+    -fx-background-color: rgba(255, 255, 255, 0.18);
+    -fx-background-radius: 12px;
+    -fx-padding: 3px 10px;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.mode-badge {
+    -fx-background-color: #2e7d32;
+    -fx-background-radius: 12px;
+    -fx-padding: 3px 10px;
+    -fx-text-fill: #e8f5e9;
+    -fx-font-size: 11px;
+}
+
+/* --- Content Container --- */
+.content-container {
+    -fx-background-color: #f4f6f8;
+}
+
+/* --- Startup Banner --- */
+.startup-banner {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 16px 20px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 4, 0, 0, 1);
+}
+
+.status-icon-box {
+    -fx-background-color: #e8f5e9;
+    -fx-background-radius: 20px;
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+}
+
+.status-icon-symbol {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2e7d32;
+}
+
+.startup-banner-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1a202c;
+}
+
+.startup-banner-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #4a5568;
+}
+
+/* --- Card Panels --- */
+.card-panel {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-padding: 20px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 6, 0, 0, 2);
+}
+
+.card-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1a202c;
+}
+
+.field-heading {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #718096;
+    -fx-letter-spacing: 0.5px;
+}
+
+.field-value {
+    -fx-font-size: 13px;
+    -fx-text-fill: #2d3748;
+}
+
+.db-details-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: #4a5568;
+    -fx-background-color: #f7fafc;
+    -fx-padding: 10px;
+    -fx-background-radius: 6px;
+    -fx-border-color: #edf2f7;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+}
+
+/* --- Status Badges --- */
+.badge-checking {
+    -fx-background-color: #e3f2fd;
+    -fx-text-fill: #1565c0;
+    -fx-background-radius: 12px;
+    -fx-padding: 4px 12px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.badge-connected {
+    -fx-background-color: #e8f5e9;
+    -fx-text-fill: #2e7d32;
+    -fx-background-radius: 12px;
+    -fx-padding: 4px 12px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.badge-disconnected {
+    -fx-background-color: #ffebee;
+    -fx-text-fill: #c62828;
+    -fx-background-radius: 12px;
+    -fx-padding: 4px 12px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+/* --- Buttons --- */
+.btn-primary {
+    -fx-background-color: #2e7d32;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #1b5e20;
+}
+
+.btn-primary:pressed {
+    -fx-background-color: #144818;
+}
+
+.btn-primary:disabled {
+    -fx-opacity: 0.6;
+}
+
+/* --- Separators --- */
+.separator *.line {
+    -fx-border-color: #edf2f7;
+    -fx-border-width: 1px 0 0 0;
+}
+
+/* --- Footer Banner --- */
+.footer-banner {
+    -fx-background-color: #edf2f7;
+    -fx-background-radius: 6px;
+    -fx-padding: 10px 16px;
+}
+
+.footer-banner-text {
+    -fx-font-size: 11px;
+    -fx-text-fill: #4a5568;
+}
+
+.footer-banner-tag {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2e7d32;
+    -fx-background-color: #e8f5e9;
+    -fx-background-radius: 4px;
+    -fx-padding: 2px 6px;
+}
+

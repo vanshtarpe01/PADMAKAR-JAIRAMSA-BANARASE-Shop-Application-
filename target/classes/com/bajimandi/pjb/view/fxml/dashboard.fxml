@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bajimandi.pjb.controller.DashboardController"
+      spacing="18"
+      alignment="TOP_LEFT">
+
+    <!-- ========================================================================= -->
+    <!-- 1. TOP CONTROLS & FILTER BAR                                              -->
+    <!-- ========================================================================= -->
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="1">
+            <Label text="Accounting &amp; Financial Overview" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;" />
+            <Label fx:id="lblPeriodInfo" text="Showing: Today" style="-fx-font-size: 12px; -fx-text-fill: #64748b;" />
+        </VBox>
+
+        <Region HBox.hgrow="ALWAYS" />
+
+        <!-- Date Filter Combo -->
+        <ComboBox fx:id="cmbDateFilter" prefHeight="34" prefWidth="140"
+                  style="-fx-font-size: 12px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+
+        <!-- Custom Date Range Pickers (hidden by default) -->
+        <HBox fx:id="boxCustomDate" spacing="6" alignment="CENTER_LEFT" visible="false" managed="false">
+            <DatePicker fx:id="dpStartDate" prefHeight="34" prefWidth="125" promptText="From"
+                        style="-fx-font-size: 12px;" />
+            <Label text="to" style="-fx-text-fill: #64748b;" />
+            <DatePicker fx:id="dpEndDate" prefHeight="34" prefWidth="125" promptText="To"
+                        style="-fx-font-size: 12px;" />
+            <Button fx:id="btnApplyFilter" text="Apply" onAction="#onApplyCustomFilter"
+                    styleClass="btn, btn-secondary" style="-fx-padding: 6 12; -fx-font-size: 12px;" />
+        </HBox>
+
+        <!-- Refresh Button & Spinner -->
+        <Button fx:id="btnRefresh" text="↻ Refresh" onAction="#onRefresh"
+                styleClass="btn, btn-secondary" style="-fx-font-size: 12px; -fx-padding: 7 14;" />
+
+        <ProgressIndicator fx:id="progressSpinner" prefWidth="20" prefHeight="20" visible="false" managed="false" />
+    </HBox>
+
+    <!-- Offline Warning Notice (if MySQL is stopped) -->
+    <HBox fx:id="bannerOffline" styleClass="demo-banner" alignment="CENTER_LEFT" spacing="10" visible="false" managed="false"
+          style="-fx-background-color: #fef2f2; -fx-border-color: #fecaca;">
+        <Label text="⚠️" style="-fx-font-size: 14px;" />
+        <Label text="Database connection offline. Showing zero balances. Please ensure local MySQL service is running."
+               style="-fx-font-size: 12px; -fx-text-fill: #b91c1c; -fx-font-weight: bold;" />
+    </HBox>
+
+    <!-- ========================================================================= -->
+    <!-- 2. SIX QUICK ACTIONS BAR                                                  -->
+    <!-- ========================================================================= -->
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card" style="-fx-padding: 10 16;">
+        <Label text="Quick Actions:" style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;" />
+        <Button text="➕ Add Farmer" onAction="#onQuickAddFarmer" styleClass="quick-action-btn" />
+        <Button text="📋 Create Farmer Bill" onAction="#onQuickCreateFarmerBill" styleClass="quick-action-btn" />
+        <Button text="💳 Farmer Payment" onAction="#onQuickFarmerPayment" styleClass="quick-action-btn" />
+        <Separator orientation="VERTICAL" />
+        <Button text="👥 Add Customer" onAction="#onQuickAddCustomer" styleClass="quick-action-btn" />
+        <Button text="🛒 Customer Sale" onAction="#onQuickCustomerSale" styleClass="quick-action-btn" />
+        <Button text="📥 Collect Udhari" onAction="#onQuickCollectUdhari" styleClass="quick-action-btn" />
+    </HBox>
+
+    <!-- ========================================================================= -->
+    <!-- 3. FINANCIAL SUMMARY METRIC CARDS (7 CARDS)                               -->
+    <!-- ========================================================================= -->
+    <!-- Row 1: 4 Cards (Lifetime Balances & Inward/Outward Sales) -->
+    <GridPane hgap="14" vgap="14">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="25" hgrow="ALWAYS" />
+            <ColumnConstraints percentWidth="25" hgrow="ALWAYS" />
+            <ColumnConstraints percentWidth="25" hgrow="ALWAYS" />
+            <ColumnConstraints percentWidth="25" hgrow="ALWAYS" />
+        </columnConstraints>
+
+        <!-- Card 1: Farmer Payable (Lifetime) -->
+        <VBox styleClass="kpi-card, kpi-card-danger" GridPane.columnIndex="0" GridPane.rowIndex="0">
+            <HBox styleClass="kpi-card-header">
+                <Label text="👨‍🌾" styleClass="kpi-icon" />
+                <Label text="TOTAL FARMER PAYABLE" styleClass="kpi-title" />
+            </HBox>
+            <Label fx:id="lblFarmerPayable" text="₹ 0.00" styleClass="kpi-value" />
+            <Label fx:id="lblFarmerPayableSub" text="Lifetime Net Payable • Advances: ₹ 0.00" styleClass="kpi-subtitle" />
+        </VBox>
+
+        <!-- Card 2: Customer Receivable (Lifetime Udhari) -->
+        <VBox styleClass="kpi-card, kpi-card-warning" GridPane.columnIndex="1" GridPane.rowIndex="0">
+            <HBox styleClass="kpi-card-header">
+                <Label text="👥" styleClass="kpi-icon" />
+                <Label text="CUSTOMER RECEIVABLE (UDHARI)" styleClass="kpi-title" />
+            </HBox>
+            <Label fx:id="lblCustomerReceivable" text="₹ 0.00" styleClass="kpi-value" />
+            <Label fx:id="lblCustomerReceivableSub" text="Lifetime Net Udhari • Advances: ₹ 0.00" styleClass="kpi-subtitle" />
+        </VBox>
+
+        <!-- Card 3: Farmer Produce Arrivals (Period) -->
+        <VBox styleClass="kpi-card, kpi-card-primary" GridPane.columnIndex="2" GridPane.rowIndex="0">
+            <HBox styleClass="kpi-card-header">
+                <Label text="📋" styleClass="kpi-icon" />
+                <Label text="FARMER ARRIVALS (PERIOD)" styleClass="kpi-title" />
+            </HBox>
+            <Label fx:id="lblFarmerSales" text="₹ 0.00" styleClass="kpi-value" />
+            <Label fx:id="lblFarmerSalesSub" text="Finalized bills net total for selected period" styleClass="kpi-subtitle" />
+        </VBox>
+
+        <!-- Card 4: Customer Sales (Period) -->
+        <VBox styleClass="kpi-card, kpi-card-success" GridPane.columnIndex="3" GridPane.rowIndex="0">
+            <HBox styleClass="kpi-card-header">
+                <Label text="🛒" styleClass="kpi-icon" />
+                <Label text="CUSTOMER SALES (PERIOD)" styleClass="kpi-title" />
+            </HBox>
+            <Label fx:id="lblCustomerSales" text="₹ 0.00" styleClass="kpi-value" />
+            <Label fx:id="lblCustomerSalesSub" text="Finalized sales invoices for selected period" styleClass="kpi-subtitle" />
+        </VBox>
+    </GridPane>
+
+    <!-- Row 2: 3 Cards (Expenses, Collections & Farmer Disbursements) -->
+    <GridPane hgap="14" vgap="14">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" />
+            <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" />
+            <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS" />
+        </columnConstraints>
+
+        <!-- Card 5: Expenses Deducted (Period) -->
+        <VBox styleClass="kpi-card, kpi-card-purple" GridPane.columnIndex="0" GridPane.rowIndex="0">
+            <HBox styleClass="kpi-card-header">
+                <Label text="🧾" styleClass="kpi-icon" />
+                <Label text="EXPENSES DEDUCTED (PERIOD)" styleClass="kpi-title" />
+            </HBox>
+            <Label fx:id="lblExpenses" text="₹ 0.00" styleClass="kpi-value" />
+            <Label fx:id="lblExpensesSub" text="Hamali, Mapai, Freight &amp; Mandi levies" styleClass="kpi-subtitle" />
+        </VBox>
+
+        <!-- Card 6: Customer Collections (Period) -->
+        <VBox styleClass="kpi-card, kpi-card-emerald" GridPane.columnIndex="1" GridPane.rowIndex="0">
+            <HBox styleClass="kpi-card-header">
+                <Label text="💵" styleClass="kpi-icon" />
+                <Label text="COLLECTIONS RECEIVED (PERIOD)" styleClass="kpi-title" />
+            </HBox>
+            <Label fx:id="lblCollections" text="₹ 0.00" styleClass="kpi-value" />
+            <Label fx:id="lblCollectionsSub" text="Cash, UPI &amp; bank receipts collected" styleClass="kpi-subtitle" />
+        </VBox>
+
+        <!-- Card 7: Farmer Payments Disbursed (Period) -->
+        <VBox styleClass="kpi-card, kpi-card-indigo" GridPane.columnIndex="2" GridPane.rowIndex="0">
+            <HBox styleClass="kpi-card-header">
+                <Label text="💳" styleClass="kpi-icon" />
+                <Label text="FARMER PAYMENTS (PERIOD)" styleClass="kpi-title" />
+            </HBox>
+            <Label fx:id="lblFarmerPayments" text="₹ 0.00" styleClass="kpi-value" />
+            <Label fx:id="lblFarmerPaymentsSub" text="Payments disbursed to farmers" styleClass="kpi-subtitle" />
+        </VBox>
+    </GridPane>
+
+    <!-- ========================================================================= -->
+    <!-- 4. RECENT TRANSACTIONS (FARMER BILLS & CUSTOMER SALES)                    -->
+    <!-- ========================================================================= -->
+    <HBox spacing="14" alignment="TOP_LEFT">
+
+        <!-- Table 1: Recent Farmer Bills (Left Column) -->
+        <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="550">
+            <HBox alignment="CENTER_LEFT">
+                <VBox spacing="1">
+                    <Label text="Recent Farmer Bills (Patti)" styleClass="card-title" />
+                    <Label text="Latest auction arrivals (Double-click row to view)" styleClass="card-subtitle" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button text="View All →" onAction="#onViewAllFarmerBills" styleClass="btn, btn-secondary" style="-fx-font-size: 11px; -fx-padding: 4 10;" />
+            </HBox>
+
+            <TableView fx:id="tblFarmerBills" styleClass="custom-table-view" prefHeight="210">
+                <columns>
+                    <TableColumn fx:id="colBillNo" text="Bill No" prefWidth="105" />
+                    <TableColumn fx:id="colFarmerName" text="Farmer Name" prefWidth="150" />
+                    <TableColumn fx:id="colBillDate" text="Date" prefWidth="85" />
+                    <TableColumn fx:id="colNetPayable" text="Net Payable" prefWidth="110" />
+                    <TableColumn fx:id="colBillPaymentStatus" text="Status" prefWidth="90" />
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                </columnResizePolicy>
+                <placeholder>
+                    <Label text="No farmer bills found in the database." style="-fx-text-fill: #94a3b8; -fx-font-size: 12px;" />
+                </placeholder>
+            </TableView>
+        </VBox>
+
+        <!-- Table 2: Recent Customer Sales (Right Column) -->
+        <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="550">
+            <HBox alignment="CENTER_LEFT">
+                <VBox spacing="1">
+                    <Label text="Recent Customer Sales (Vikri)" styleClass="card-title" />
+                    <Label text="Latest wholesale invoices (Double-click row to view)" styleClass="card-subtitle" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button text="View All →" onAction="#onViewAllCustomerSales" styleClass="btn, btn-secondary" style="-fx-font-size: 11px; -fx-padding: 4 10;" />
+            </HBox>
+
+            <TableView fx:id="tblCustomerSales" styleClass="custom-table-view" prefHeight="210">
+                <columns>
+                    <TableColumn fx:id="colInvoiceNo" text="Invoice No" prefWidth="105" />
+                    <TableColumn fx:id="colCustomerName" text="Customer Name" prefWidth="150" />
+                    <TableColumn fx:id="colSaleDate" text="Date" prefWidth="85" />
+                    <TableColumn fx:id="colNetTotal" text="Net Total" prefWidth="110" />
+                    <TableColumn fx:id="colSalePaymentStatus" text="Status" prefWidth="90" />
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                </columnResizePolicy>
+                <placeholder>
+                    <Label text="No customer sales found in the database." style="-fx-text-fill: #94a3b8; -fx-font-size: 12px;" />
+                </placeholder>
+            </TableView>
+        </VBox>
+
+    </HBox>
+
+    <!-- ========================================================================= -->
+    <!-- 5. OUTSTANDING SUMMARIES (TOP DEBTORS & CREDITORS)                        -->
+    <!-- ========================================================================= -->
+    <HBox spacing="14" alignment="TOP_LEFT">
+
+        <!-- Table 3: Top Farmer Outstanding (Payables) -->
+        <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="550">
+            <HBox alignment="CENTER_LEFT">
+                <VBox spacing="1">
+                    <Label text="Top Farmer Outstanding (Accounts Payable)" styleClass="card-title" />
+                    <Label text="Farmers awaiting largest net payments" styleClass="card-subtitle" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button text="Full Ledger →" onAction="#onViewAllFarmerLedger" styleClass="btn, btn-secondary" style="-fx-font-size: 11px; -fx-padding: 4 10;" />
+            </HBox>
+
+            <TableView fx:id="tblFarmerOutstanding" styleClass="custom-table-view" prefHeight="200">
+                <columns>
+                    <TableColumn fx:id="colOutFarmerName" text="Farmer Name" prefWidth="140" />
+                    <TableColumn fx:id="colOutFarmerVillage" text="Village" prefWidth="90" />
+                    <TableColumn fx:id="colOutFarmerTotal" text="Total Bills" prefWidth="100" />
+                    <TableColumn fx:id="colOutFarmerPaid" text="Paid" prefWidth="100" />
+                    <TableColumn fx:id="colOutFarmerBalance" text="Outstanding" prefWidth="110" />
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                </columnResizePolicy>
+                <placeholder>
+                    <Label text="No outstanding farmer payables." style="-fx-text-fill: #94a3b8; -fx-font-size: 12px;" />
+                </placeholder>
+            </TableView>
+        </VBox>
+
+        <!-- Table 4: Top Customer Outstanding (Udhari Receivables) -->
+        <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="550">
+            <HBox alignment="CENTER_LEFT">
+                <VBox spacing="1">
+                    <Label text="Top Customer Outstanding (Udhari Receivable)" styleClass="card-title" />
+                    <Label text="Buyers with largest credit balance" styleClass="card-subtitle" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button text="Udhari Ledger →" onAction="#onViewAllCustomerLedger" styleClass="btn, btn-secondary" style="-fx-font-size: 11px; -fx-padding: 4 10;" />
+            </HBox>
+
+            <TableView fx:id="tblCustomerOutstanding" styleClass="custom-table-view" prefHeight="200">
+                <columns>
+                    <TableColumn fx:id="colOutCustomerName" text="Customer Name" prefWidth="140" />
+                    <TableColumn fx:id="colOutCustomerVillage" text="Village / City" prefWidth="90" />
+                    <TableColumn fx:id="colOutCustomerTotal" text="Total Sales" prefWidth="100" />
+                    <TableColumn fx:id="colOutCustomerReceived" text="Received" prefWidth="100" />
+                    <TableColumn fx:id="colOutCustomerBalance" text="Outstanding" prefWidth="110" />
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                </columnResizePolicy>
+                <placeholder>
+                    <Label text="No outstanding customer udhari." style="-fx-text-fill: #94a3b8; -fx-font-size: 12px;" />
+                </placeholder>
+            </TableView>
+        </VBox>
+
+    </HBox>
+
+</VBox>

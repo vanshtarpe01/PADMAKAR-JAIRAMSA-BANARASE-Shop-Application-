@@ -1,0 +1,30 @@
+# ==============================================================================
+# Bajimandi Management System - Template Configuration (application.properties.example)
+# Copy this file to application.properties and update with your local MySQL credentials.
+# ==============================================================================
+
+# Application Metadata
+app.name=Bajimandi Dalal Management System
+app.version=1.0.0-SNAPSHOT
+app.subtitle=Mandi Billing and Account Management
+app.default.language=en
+
+# Window Configuration (Phase 3 Desktop Dimensions)
+app.window.width=1280
+app.window.height=800
+app.window.minWidth=1000
+app.window.minHeight=650
+
+# Local MySQL Database Settings
+db.host=localhost
+db.port=3306
+db.name=bajimandi_db
+db.username=bajimandi_user
+db.password=CHANGE_THIS_TO_YOUR_LOCAL_PASSWORD
+
+# Connection Options
+db.connection.timeout.seconds=5
+db.use.ssl=false
+db.allow.public.key.retrieval=true
+db.server.time.zone=UTC
+

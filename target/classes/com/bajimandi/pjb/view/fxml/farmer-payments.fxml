@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bajimandi.pjb.controller.FarmerPaymentController"
+      spacing="16.0" style="-fx-background-color: #f8fafc;"
+      stylesheets="@../css/main.css, @../css/components.css">
+
+    <padding>
+        <Insets top="20.0" right="24.0" bottom="24.0" left="24.0"/>
+    </padding>
+
+    <!-- Top Action & Filter Bar -->
+    <VBox spacing="10.0"
+          style="-fx-background-color: #ffffff; -fx-padding: 14px 18px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+
+        <!-- Row 1: Search, Mode, Refresh, New Payment -->
+        <HBox spacing="12.0" alignment="CENTER_LEFT">
+            <!-- Search Input -->
+            <HBox alignment="CENTER_LEFT" spacing="6.0" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: #f1f5f9; -fx-background-radius: 6px; -fx-padding: 2px 10px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px; -fx-border-width: 1px;">
+                <Label text="🔍" style="-fx-font-size: 13px; -fx-text-fill: #64748b;"/>
+                <TextField fx:id="txtSearch" promptText="Search by payment no, farmer name, UTR / ref, notes..."
+                           style="-fx-background-color: transparent; -fx-font-size: 13px; -fx-pref-height: 32px;"
+                           HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnClearSearch" text="✕" onAction="#handleClearSearch"
+                        style="-fx-background-color: transparent; -fx-cursor: hand; -fx-text-fill: #94a3b8; -fx-font-size: 11px;"/>
+            </HBox>
+
+            <!-- Mode Filter -->
+            <Label text="Mode:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <ComboBox fx:id="cmbModeFilter" prefWidth="130.0" prefHeight="36.0"/>
+
+            <!-- Refresh Button -->
+            <Button fx:id="btnRefresh" text="↺ Refresh" onAction="#handleRefresh"
+                    styleClass="btn, btn-secondary" prefHeight="36.0"/>
+
+            <!-- New Payment Button -->
+            <Button fx:id="btnAddPayment" text="+ Record Payment (नवीन पेमेंट)" onAction="#handleNewPayment"
+                    styleClass="btn, btn-success" prefHeight="36.0"/>
+        </HBox>
+
+        <!-- Row 2: Farmer, Date Range, Sort -->
+        <HBox spacing="12.0" alignment="CENTER_LEFT">
+            <!-- Farmer Filter -->
+            <Label text="Farmer:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <ComboBox fx:id="cmbFarmerFilter" prefWidth="220.0" prefHeight="32.0" promptText="All Farmers"/>
+
+            <!-- From Date -->
+            <Label text="From Date:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <DatePicker fx:id="dpFromDate" prefWidth="135.0" prefHeight="32.0"/>
+
+            <!-- To Date -->
+            <Label text="To Date:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <DatePicker fx:id="dpToDate" prefWidth="135.0" prefHeight="32.0"/>
+
+            <!-- Sort By -->
+            <Label text="Sort:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <ComboBox fx:id="cmbSortBy" prefWidth="170.0" prefHeight="32.0"/>
+
+            <!-- Reset Filters -->
+            <Button fx:id="btnClearFilters" text="Reset Filters" onAction="#handleClearFilters"
+                    style="-fx-background-color: transparent; -fx-text-fill: #64748b; -fx-cursor: hand; -fx-font-size: 11px;"/>
+        </HBox>
+    </VBox>
+
+    <!-- 4 KPI Summary Cards Strip -->
+    <HBox spacing="14.0" alignment="CENTER_LEFT">
+        <!-- Total Payments Disbursed -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="💳" style="-fx-font-size: 18px;"/>
+            <VBox spacing="1.0">
+                <Label text="TOTAL DISBURSED" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblStatTotalDisbursed" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0284c7;"/>
+            </VBox>
+        </HBox>
+
+        <!-- Total Allocated to Bills -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="📋" style="-fx-font-size: 18px;"/>
+            <VBox spacing="1.0">
+                <Label text="ALLOCATED TO BILLS" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblStatTotalAllocated" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #475569;"/>
+            </VBox>
+        </HBox>
+
+        <!-- Total Unallocated Advance -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="💰" style="-fx-font-size: 18px;"/>
+            <VBox spacing="1.0">
+                <Label text="UNALLOCATED ADVANCE" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblStatTotalAdvance" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #059669;"/>
+            </VBox>
+        </HBox>
+
+        <!-- Today's Payments -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="📅" style="-fx-font-size: 18px;"/>
+            <VBox spacing="1.0">
+                <Label text="TODAY'S PAYMENTS" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblStatTodayPayments" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #b45309;"/>
+            </VBox>
+        </HBox>
+    </HBox>
+
+    <!-- Payment Records Table -->
+    <VBox VBox.vgrow="ALWAYS"
+          style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px; -fx-padding: 12px;">
+
+        <TableView fx:id="tblPayments" VBox.vgrow="ALWAYS">
+            <placeholder>
+                <Label fx:id="lblTablePlaceholder" text="No farmer payment records found"
+                       style="-fx-text-fill: #64748b; -fx-font-size: 13px;"/>
+            </placeholder>
+            <columns>
+                <TableColumn fx:id="colPaymentNo" text="Payment No" prefWidth="110.0"/>
+                <TableColumn fx:id="colDate" text="Date" prefWidth="95.0"/>
+                <TableColumn fx:id="colFarmer" text="Farmer / शेतकरी" prefWidth="180.0"/>
+                <TableColumn fx:id="colAmount" text="Disbursed (₹)" prefWidth="130.0"
+                             style="-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold;"/>
+                <TableColumn fx:id="colPaymentMode" text="Mode" prefWidth="85.0"
+                             style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colAllocated" text="Allocated (₹)" prefWidth="120.0"
+                             style="-fx-alignment: CENTER-RIGHT;"/>
+                <TableColumn fx:id="colAdvance" text="Advance (₹)" prefWidth="120.0"
+                             style="-fx-alignment: CENTER-RIGHT;"/>
+                <TableColumn fx:id="colReference" text="Reference / UTR" prefWidth="130.0"/>
+                <TableColumn fx:id="colActions" text="Actions" prefWidth="150.0"
+                             style="-fx-alignment: CENTER;"/>
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+        </TableView>
+
+        <!-- Table Footer / Count -->
+        <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-padding: 8px 4px 0px 4px;">
+            <Label fx:id="lblRecordCount" text="Showing 0 payments"
+                   style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+            <Pane HBox.hgrow="ALWAYS"/>
+            <Label text="🔒 Recorded payments are immutable financial records"
+                   style="-fx-font-size: 11px; -fx-text-fill: #94a3b8; -fx-font-style: italic;"/>
+        </HBox>
+    </VBox>
+
+</VBox>
+

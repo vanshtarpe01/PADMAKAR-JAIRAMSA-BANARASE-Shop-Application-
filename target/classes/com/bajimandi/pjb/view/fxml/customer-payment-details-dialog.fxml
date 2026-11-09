@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bajimandi.pjb.controller.CustomerPaymentDetailsDialogController"
+      spacing="16.0" prefWidth="780.0" prefHeight="670.0"
+      style="-fx-background-color: #f8fafc;"
+      stylesheets="@../css/main.css, @../css/components.css">
+
+    <padding>
+        <Insets top="20.0" right="24.0" bottom="20.0" left="24.0"/>
+    </padding>
+
+    <!-- Top Header -->
+    <HBox alignment="CENTER_LEFT" spacing="12.0">
+        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <Label text="💰" style="-fx-font-size: 20px;"/>
+                <Label text="Customer Payment Details / देयक तपशील (अंतर्गत)"
+                       style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+            </HBox>
+            <Label text="Internal mandi accounting record of money received from customer"
+                   style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+        </VBox>
+        <Label fx:id="lblStatusBadge" text="ACTIVE"
+               style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #15803d; -fx-background-color: #dcfce7; -fx-padding: 6px 14px; -fx-background-radius: 16px;"/>
+        <Label fx:id="lblPaymentNumberBadge" text="CPAY-00000"
+               style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0284c7; -fx-background-color: #e0f2fe; -fx-padding: 6px 14px; -fx-background-radius: 16px;"/>
+    </HBox>
+
+    <!-- Reversal Alert Banner (Visible only if reversed) -->
+    <VBox fx:id="bannerReversal" managed="false" visible="false" spacing="4.0"
+          style="-fx-background-color: #fef2f2; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 10px 14px;">
+        <Label text="⚠ THIS PAYMENT HAS BEEN REVERSED / हे पेमेंट रद्द करण्यात आले आहे"
+               style="-fx-text-fill: #b91c1c; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+        <Label fx:id="lblReversalDetails" text="Reversal details" wrapText="true"
+               style="-fx-text-fill: #7f1d1d; -fx-font-size: 11px;"/>
+    </VBox>
+
+    <!-- 1. Payment Summary Card -->
+    <VBox spacing="12.0" styleClass="card">
+        <Label text="1. Payment Summary / देयक तपशील" styleClass="card-title"/>
+
+        <GridPane hgap="16.0" vgap="10.0">
+            <columnConstraints>
+                <ColumnConstraints minWidth="150.0" prefWidth="180.0"/>
+                <ColumnConstraints minWidth="150.0" prefWidth="180.0"/>
+                <ColumnConstraints minWidth="150.0" prefWidth="180.0"/>
+                <ColumnConstraints minWidth="150.0" prefWidth="180.0" hgrow="ALWAYS"/>
+            </columnConstraints>
+
+            <!-- Row 0: Labels -->
+            <Label text="Payment Date:" GridPane.rowIndex="0" GridPane.columnIndex="0"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+            <Label text="Amount Received:" GridPane.rowIndex="0" GridPane.columnIndex="1"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+            <Label text="Payment Mode:" GridPane.rowIndex="0" GridPane.columnIndex="2"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+            <Label text="Reference / UTR / Cheque:" GridPane.rowIndex="0" GridPane.columnIndex="3"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+
+            <!-- Row 1: Values -->
+            <Label fx:id="lblPaymentDate" text="-" GridPane.rowIndex="1" GridPane.columnIndex="0"
+                   style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
+            <Label fx:id="lblPaymentAmount" text="₹ 0.00" GridPane.rowIndex="1" GridPane.columnIndex="1"
+                   style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+            <Label fx:id="lblPaymentMode" text="CASH" GridPane.rowIndex="1" GridPane.columnIndex="2"
+                   style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569; -fx-background-color: #f1f5f9; -fx-padding: 3px 8px; -fx-background-radius: 4px;"/>
+            <Label fx:id="lblReferenceNumber" text="-" GridPane.rowIndex="1" GridPane.columnIndex="3"
+                   style="-fx-font-size: 13px; -fx-text-fill: #1e293b;"/>
+
+            <!-- Row 2: Customer & Notes Labels -->
+            <Label text="Customer (ग्राहक):" GridPane.rowIndex="2" GridPane.columnIndex="0"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+            <Label text="Firm &amp; Village:" GridPane.rowIndex="2" GridPane.columnIndex="1"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+            <Label text="Internal Notes / शेरा:" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.columnSpan="2"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+
+            <!-- Row 3: Customer & Notes Values -->
+            <Label fx:id="lblCustomerName" text="-" GridPane.rowIndex="3" GridPane.columnIndex="0"
+                   style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+            <Label fx:id="lblCustomerContact" text="-" GridPane.rowIndex="3" GridPane.columnIndex="1"
+                   style="-fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <Label fx:id="lblNotes" text="-" GridPane.rowIndex="3" GridPane.columnIndex="2" GridPane.columnSpan="2"
+                   style="-fx-font-size: 12px; -fx-text-fill: #475569;" wrapText="true"/>
+        </GridPane>
+    </VBox>
+
+    <!-- 2. Financial Allocation Metrics Strip -->
+    <HBox spacing="14.0" alignment="CENTER_LEFT">
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="💰" style="-fx-font-size: 16px;"/>
+            <VBox spacing="1.0">
+                <Label text="TOTAL RECEIVED" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblMetricTotalAmount" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+            </VBox>
+        </HBox>
+
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="🧾" style="-fx-font-size: 16px;"/>
+            <VBox spacing="1.0">
+                <Label text="ALLOCATED TO INVOICES" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblMetricTotalAllocated" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #15803d;"/>
+            </VBox>
+        </HBox>
+
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #eff6ff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #bfdbfe; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="🛡️" style="-fx-font-size: 16px;"/>
+            <VBox spacing="1.0">
+                <Label text="CUSTOMER ADVANCE" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #1e40af;"/>
+                <Label fx:id="lblMetricCustomerAdvance" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1d4ed8;"/>
+            </VBox>
+        </HBox>
+    </HBox>
+
+    <!-- 3. Invoices Allocation Table -->
+    <VBox spacing="8.0" VBox.vgrow="ALWAYS" styleClass="card">
+        <HBox alignment="CENTER_LEFT">
+            <Label text="2. Allocated Sale Invoices / वाटप केलेली बिले" styleClass="card-title"/>
+            <Pane HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblAllocationsSummary" text="0 Invoices allocated"
+                   style="-fx-font-size: 11px; -fx-text-fill: #64748b; -fx-font-weight: bold;"/>
+        </HBox>
+
+        <TableView fx:id="tblAllocations" VBox.vgrow="ALWAYS">
+            <placeholder>
+                <Label text="This payment was not allocated to any invoice (Recorded as 100% Customer Advance)."
+                       style="-fx-text-fill: #64748b; -fx-font-size: 12px;"/>
+            </placeholder>
+            <columns>
+                <TableColumn fx:id="colInvoiceNo" text="Invoice Number" prefWidth="180.0"
+                             style="-fx-alignment: CENTER; -fx-font-family: monospace; -fx-font-weight: bold;"/>
+                <TableColumn fx:id="colSaleDate" text="Invoice Date" prefWidth="120.0"
+                             style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colInvoiceTotal" text="Invoice Total (₹)" prefWidth="160.0"
+                             style="-fx-alignment: CENTER_RIGHT;"/>
+                <TableColumn fx:id="colAllocatedAmount" text="Allocated Amount (₹)" prefWidth="180.0"
+                             style="-fx-alignment: CENTER_RIGHT; -fx-font-weight: bold; -fx-text-fill: #15803d;"/>
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+        </TableView>
+    </VBox>
+
+    <!-- Footer Action Bar -->
+    <HBox spacing="12.0" alignment="CENTER_RIGHT" style="-fx-padding: 8px 0;">
+        <Button fx:id="btnReversePayment" text="⚠ Reverse Payment (देयक उलट करा)" onAction="#handleReversePayment"
+                style="-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-font-weight: bold; -fx-cursor: hand; -fx-pref-height: 36px; -fx-padding: 0 16px;"/>
+
+        <Pane HBox.hgrow="ALWAYS"/>
+
+        <Button fx:id="btnClose" text="Close" onAction="#handleClose"
+                styleClass="btn, btn-secondary" prefWidth="100.0" prefHeight="36.0"/>
+    </HBox>
+
+</VBox>
+

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bajimandi.pjb.controller.CommodityController"
+      spacing="16.0" style="-fx-background-color: #f8fafc;"
+      stylesheets="@../css/main.css, @../css/components.css">
+
+    <padding>
+        <Insets top="20.0" right="24.0" bottom="24.0" left="24.0"/>
+    </padding>
+
+    <!-- Top Action & Filter Bar -->
+    <HBox spacing="12.0" alignment="CENTER_LEFT"
+          style="-fx-background-color: #ffffff; -fx-padding: 14px 18px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+
+        <!-- Search Input -->
+        <HBox alignment="CENTER_LEFT" spacing="6.0" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #f1f5f9; -fx-background-radius: 6px; -fx-padding: 2px 10px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="🔍" style="-fx-font-size: 13px; -fx-text-fill: #64748b;"/>
+            <TextField fx:id="txtSearch" promptText="Search commodities by name, Marathi name, or ID..."
+                       style="-fx-background-color: transparent; -fx-font-size: 13px; -fx-pref-height: 32px;"
+                       HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnClearSearch" text="✕" onAction="#handleClearSearch"
+                    style="-fx-background-color: transparent; -fx-cursor: hand; -fx-text-fill: #94a3b8; -fx-font-size: 11px;"/>
+        </HBox>
+
+        <!-- Status Filter -->
+        <Label text="Status:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+        <ComboBox fx:id="cmbStatusFilter" prefWidth="140.0" prefHeight="36.0"/>
+
+        <!-- Sort Filter -->
+        <Label text="Sort By:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+        <ComboBox fx:id="cmbSortBy" prefWidth="160.0" prefHeight="36.0"/>
+
+        <!-- Refresh Button -->
+        <Button fx:id="btnRefresh" text="↺ Refresh" onAction="#handleRefresh"
+                styleClass="btn, btn-secondary" prefHeight="36.0"/>
+
+        <!-- Add Commodity Button -->
+        <Button fx:id="btnAddCommodity" text="+ Add Commodity" onAction="#handleAddCommodity"
+                styleClass="btn, btn-success" prefHeight="36.0"/>
+    </HBox>
+
+    <!-- Mini KPI Stat Strip -->
+    <HBox spacing="16.0" alignment="CENTER_LEFT">
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="🌾" style="-fx-font-size: 18px;"/>
+            <VBox spacing="1.0">
+                <Label text="TOTAL COMMODITIES" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblStatTotal" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+            </VBox>
+        </HBox>
+
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="🟢" style="-fx-font-size: 16px;"/>
+            <VBox spacing="1.0">
+                <Label text="ACTIVE FOR BILLING" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblStatActive" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #059669;"/>
+            </VBox>
+        </HBox>
+
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label text="⚪" style="-fx-font-size: 16px;"/>
+            <VBox spacing="1.0">
+                <Label text="INACTIVE COMMODITIES" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblStatInactive" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+            </VBox>
+        </HBox>
+    </HBox>
+
+    <!-- Table Container -->
+    <VBox VBox.vgrow="ALWAYS" spacing="10.0"
+          style="-fx-background-color: #ffffff; -fx-padding: 16px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+
+        <!-- Loading Indicator Bar -->
+        <HBox fx:id="boxLoading" alignment="CENTER_LEFT" spacing="8.0" visible="false" managed="false"
+              style="-fx-background-color: #eff6ff; -fx-padding: 6px 12px; -fx-background-radius: 4px;">
+            <ProgressIndicator prefWidth="16.0" prefHeight="16.0"/>
+            <Label text="Loading commodities from database..." style="-fx-font-size: 11px; -fx-text-fill: #1d4ed8; -fx-font-weight: bold;"/>
+        </HBox>
+
+        <TableView fx:id="tblCommodities" VBox.vgrow="ALWAYS"
+                   style="-fx-border-color: #e2e8f0; -fx-border-width: 1px; -fx-background-radius: 6px;">
+            <columns>
+                <TableColumn fx:id="colCode" text="ID" prefWidth="80.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colName" text="Commodity Name" prefWidth="180.0"/>
+                <TableColumn fx:id="colMarathiName" text="Marathi / Local Name" prefWidth="160.0"/>
+                <TableColumn fx:id="colUnit" text="Unit" prefWidth="90.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colDescription" text="Description / Notes" prefWidth="220.0"/>
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="100.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colCreatedAt" text="Created Date" prefWidth="110.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colActions" text="Actions" prefWidth="180.0" style="-fx-alignment: CENTER;"/>
+            </columns>
+            <placeholder>
+                <Label text="No commodities found matching your filters." style="-fx-text-fill: #94a3b8; -fx-font-size: 13px;"/>
+            </placeholder>
+        </TableView>
+
+        <!-- Table Footer / Count -->
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <Label fx:id="lblRecordSummary" text="Showing 0 commodities" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+        </HBox>
+    </VBox>
+
+</VBox>
+

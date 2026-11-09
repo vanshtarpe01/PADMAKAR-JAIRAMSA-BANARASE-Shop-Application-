@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bajimandi.pjb.controller.ReportController"
+      spacing="14.0" style="-fx-background-color: #f8fafc;"
+      stylesheets="@../css/main.css, @../css/components.css">
+
+    <padding>
+        <Insets top="16.0" right="20.0" bottom="20.0" left="20.0"/>
+    </padding>
+
+    <!-- Header Section -->
+    <HBox alignment="CENTER_LEFT" spacing="16.0">
+        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+            <Label text="📈 Reports &amp; Business Intelligence / अहवाल व व्यापार विश्लेषण"
+                   style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+            <Label text="Generate verified financial statements, farmer auction records, internal customer udhari ledgers, and trade summaries."
+                   style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+        </VBox>
+    </HBox>
+
+    <!-- Category Pill Bar -->
+    <HBox spacing="10.0" alignment="CENTER_LEFT"
+          style="-fx-background-color: #ffffff; -fx-padding: 8px 14px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+        <Label text="Report Category:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+        <ToggleButton fx:id="tglFarmerReports" text="👨‍🌾 Farmer Reports (शेतकरी)" selected="true"
+                      styleClass="pill-button" prefHeight="32.0"/>
+        <ToggleButton fx:id="tglCustomerReports" text="👥 Customer Udhari (ग्राहक उधारी)"
+                      styleClass="pill-button" prefHeight="32.0"/>
+        <ToggleButton fx:id="tglBusinessSummary" text="📊 Business Summary (व्यापार सारांश)"
+                      styleClass="pill-button" prefHeight="32.0"/>
+        <ToggleButton fx:id="tglCommodityReports" text="🌾 Commodity Trade (शेतमाल / जिन्नस)"
+                      styleClass="pill-button" prefHeight="32.0"/>
+    </HBox>
+
+    <!-- Filters & Actions Card -->
+    <VBox spacing="10.0"
+          style="-fx-background-color: #ffffff; -fx-padding: 12px 16px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+        
+        <!-- Row 1: Report Selector & Date Filters -->
+        <HBox spacing="12.0" alignment="CENTER_LEFT">
+            <Label text="Select Report:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #334155;"/>
+            <ComboBox fx:id="cmbReportType" prefWidth="320.0" prefHeight="34.0"/>
+
+            <Label text="Preset:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #334155;"/>
+            <ComboBox fx:id="cmbDatePreset" prefWidth="170.0" prefHeight="34.0"/>
+
+            <Label text="From:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #334155;"/>
+            <DatePicker fx:id="dpFromDate" prefWidth="130.0" prefHeight="34.0"/>
+
+            <Label text="To:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #334155;"/>
+            <DatePicker fx:id="dpToDate" prefWidth="130.0" prefHeight="34.0"/>
+        </HBox>
+
+        <!-- Row 2: Entity Selection, Status, Search, and Action Buttons -->
+        <HBox spacing="12.0" alignment="CENTER_LEFT">
+            <Label fx:id="lblEntity" text="Party:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #334155;"/>
+            <ComboBox fx:id="cmbEntity" prefWidth="250.0" prefHeight="34.0"/>
+
+            <Label fx:id="lblStatusFilter" text="Status:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #334155;"/>
+            <ComboBox fx:id="cmbStatusFilter" prefWidth="140.0" prefHeight="34.0"/>
+
+            <!-- Search Field -->
+            <HBox alignment="CENTER_LEFT" spacing="6.0" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: #f1f5f9; -fx-background-radius: 6px; -fx-padding: 2px 10px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px; -fx-border-width: 1px;">
+                <Label text="🔍" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                <TextField fx:id="txtSearch" promptText="Filter results table..."
+                           style="-fx-background-color: transparent; -fx-font-size: 12px; -fx-pref-height: 30px;"
+                           HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnClearSearch" text="✕" onAction="#handleClearSearch"
+                        style="-fx-background-color: transparent; -fx-cursor: hand; -fx-text-fill: #94a3b8; -fx-font-size: 11px;"/>
+            </HBox>
+
+            <!-- Action Buttons -->
+            <Button fx:id="btnGenerateReport" text="📊 Generate (तयार करा)" onAction="#handleGenerateReport"
+                    styleClass="btn, btn-primary" prefHeight="34.0"/>
+            <Button fx:id="btnExportPdf" text="📄 Export PDF" onAction="#handleExportPdf"
+                    styleClass="btn, btn-success" prefHeight="34.0"/>
+            <Button fx:id="btnPrint" text="🖨️ Print" onAction="#handlePrint"
+                    styleClass="btn, btn-secondary" prefHeight="34.0"/>
+            <Button fx:id="btnResetFilters" text="↺ Reset" onAction="#handleResetFilters"
+                    styleClass="btn, btn-secondary" prefHeight="34.0"/>
+        </HBox>
+    </VBox>
+
+    <!-- 4 KPI Summary Cards Strip -->
+    <HBox spacing="12.0" alignment="CENTER_LEFT">
+        <!-- KPI Card 1 -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 14px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label fx:id="lblKpiIcon1" text="📋" style="-fx-font-size: 20px;"/>
+            <VBox spacing="1.0">
+                <Label fx:id="lblKpiTitle1" text="RECORDS" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblKpiValue1" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                <Label fx:id="lblKpiSub1" text="Count" style="-fx-font-size: 10px; -fx-text-fill: #94a3b8;"/>
+            </VBox>
+        </HBox>
+
+        <!-- KPI Card 2 -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 14px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label fx:id="lblKpiIcon2" text="💰" style="-fx-font-size: 20px;"/>
+            <VBox spacing="1.0">
+                <Label fx:id="lblKpiTitle2" text="TOTAL AMOUNT" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblKpiValue2" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0284c7;"/>
+                <Label fx:id="lblKpiSub2" text="Gross Amount" style="-fx-font-size: 10px; -fx-text-fill: #94a3b8;"/>
+            </VBox>
+        </HBox>
+
+        <!-- KPI Card 3 -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 14px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label fx:id="lblKpiIcon3" text="📉" style="-fx-font-size: 20px;"/>
+            <VBox spacing="1.0">
+                <Label fx:id="lblKpiTitle3" text="ALLOCATIONS / EXPENSES" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblKpiValue3" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #e11d48;"/>
+                <Label fx:id="lblKpiSub3" text="Deductions" style="-fx-font-size: 10px; -fx-text-fill: #94a3b8;"/>
+            </VBox>
+        </HBox>
+
+        <!-- KPI Card 4 -->
+        <HBox spacing="10.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+              style="-fx-background-color: #ffffff; -fx-padding: 10px 14px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+            <Label fx:id="lblKpiIcon4" text="⚖️" style="-fx-font-size: 20px;"/>
+            <VBox spacing="1.0">
+                <Label fx:id="lblKpiTitle4" text="NET OUTSTANDING" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <Label fx:id="lblKpiValue4" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #16a34a;"/>
+                <Label fx:id="lblKpiSub4" text="Net Payable / Dues" style="-fx-font-size: 10px; -fx-text-fill: #94a3b8;"/>
+            </VBox>
+        </HBox>
+    </HBox>
+
+    <!-- Main Results Table Container -->
+    <StackPane VBox.vgrow="ALWAYS"
+               style="-fx-background-color: #ffffff; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+        <TableView fx:id="tblReport" VBox.vgrow="ALWAYS">
+            <placeholder>
+                <VBox alignment="CENTER" spacing="8.0">
+                    <Label text="📊" style="-fx-font-size: 28px;"/>
+                    <Label text="Select report filters and click 'Generate Report (तयार करा)' to load data."
+                           style="-fx-text-fill: #64748b; -fx-font-size: 13px; -fx-font-weight: bold;"/>
+                    <Label text="All reports strictly query finalized transactions from the offline Mandi database."
+                           style="-fx-text-fill: #94a3b8; -fx-font-size: 11px;"/>
+                </VBox>
+            </placeholder>
+        </TableView>
+
+        <!-- Loading Overlay -->
+        <VBox fx:id="boxLoading" alignment="CENTER" spacing="10.0" visible="false"
+              style="-fx-background-color: rgba(255, 255, 255, 0.85);">
+            <ProgressIndicator prefWidth="48.0" prefHeight="48.0"/>
+            <Label text="Compiling financial report records..." style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #0f766e;"/>
+        </VBox>
+    </StackPane>
+
+    <!-- Bottom Status Bar -->
+    <HBox alignment="CENTER_LEFT" spacing="12.0">
+        <Label fx:id="lblStatus" text="Ready" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label text="Bajimandi Dalal Management System • Padmakar Jairamsa Banarase"
+               style="-fx-font-size: 11px; -fx-text-fill: #94a3b8;"/>
+    </HBox>
+
+</VBox>
+

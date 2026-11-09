@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bajimandi.pjb.controller.MainLayoutController"
+            styleClass="main-window-root"
+            prefWidth="1280.0"
+            prefHeight="800.0">
+
+    <!-- ========================================================================= -->
+    <!-- LEFT: SIDEBAR NAVIGATION                                                  -->
+    <!-- ========================================================================= -->
+    <left>
+        <VBox styleClass="sidebar">
+            
+            <!-- Brand Section -->
+            <HBox styleClass="sidebar-brand-box">
+                <StackPane styleClass="brand-logo-badge">
+                    <Label text="PJB" styleClass="brand-logo-text" />
+                </StackPane>
+                <VBox styleClass="brand-text-box">
+                    <Label text="Bajimandi Dalal" styleClass="brand-title" />
+                    <Label text="Billing &amp; Accounts" styleClass="brand-subtitle" />
+                </VBox>
+            </HBox>
+
+            <!-- Navigation Items Container (Scrollable) -->
+            <ScrollPane styleClass="sidebar-scroll" VBox.vgrow="ALWAYS">
+                <VBox styleClass="sidebar-nav-container">
+                    
+                    <!-- MAIN Category -->
+                    <Label text="MAIN" styleClass="sidebar-section-title" />
+                    
+                    <Button fx:id="btnNavDashboard" text="  Dashboard" onAction="#onNavDashboard" styleClass="sidebar-nav-button">
+                        <graphic><Label text="📊" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavFarmers" text="  Farmers" onAction="#onNavFarmers" styleClass="sidebar-nav-button">
+                        <graphic><Label text="👨‍🌾" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavFarmerBills" text="  Farmer Bills" onAction="#onNavFarmerBills" styleClass="sidebar-nav-button">
+                        <graphic><Label text="📋" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavPayments" text="  Payments" onAction="#onNavPayments" styleClass="sidebar-nav-button">
+                        <graphic><Label text="💳" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavFarmerLedger" text="  Farmer Ledger" onAction="#onNavFarmerLedger" styleClass="sidebar-nav-button">
+                        <graphic><Label text="📖" styleClass="nav-icon" /></graphic>
+                    </Button>
+
+                    <!-- CUSTOMER MANAGEMENT Category -->
+                    <Label text="CUSTOMER MANAGEMENT" styleClass="sidebar-section-title" />
+                    
+                    <Button fx:id="btnNavCustomers" text="  Customers" onAction="#onNavCustomers" styleClass="sidebar-nav-button">
+                        <graphic><Label text="👥" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavCustomerSale" text="  Customer Sale" onAction="#onNavCustomerSale" styleClass="sidebar-nav-button">
+                        <graphic><Label text="🛒" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavCustomerLedger" text="  Customer Ledger" onAction="#onNavCustomerLedger" styleClass="sidebar-nav-button">
+                        <graphic><Label text="📒" styleClass="nav-icon" /></graphic>
+                    </Button>
+
+                    <!-- MASTER DATA Category -->
+                    <Label text="MASTER DATA" styleClass="sidebar-section-title" />
+                    
+                    <Button fx:id="btnNavCommodities" text="  Commodities" onAction="#onNavCommodities" styleClass="sidebar-nav-button">
+                        <graphic><Label text="🌾" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavExpenseCategories" text="  Expense Categories" onAction="#onNavExpenseCategories" styleClass="sidebar-nav-button">
+                        <graphic><Label text="🏷️" styleClass="nav-icon" /></graphic>
+                    </Button>
+
+                    <!-- OTHER Category -->
+                    <Label text="OTHER" styleClass="sidebar-section-title" />
+                    
+                    <Button fx:id="btnNavReports" text="  Reports" onAction="#onNavReports" styleClass="sidebar-nav-button">
+                        <graphic><Label text="📈" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavBackup" text="  Backup &amp; Restore" onAction="#onNavBackup" styleClass="sidebar-nav-button">
+                        <graphic><Label text="💾" styleClass="nav-icon" /></graphic>
+                    </Button>
+                    <Button fx:id="btnNavSettings" text="  Settings" onAction="#onNavSettings" styleClass="sidebar-nav-button">
+                        <graphic><Label text="⚙️" styleClass="nav-icon" /></graphic>
+                    </Button>
+
+                </VBox>
+            </ScrollPane>
+
+            <!-- Bottom Footer Area -->
+            <VBox styleClass="sidebar-footer">
+                <Button fx:id="btnLogout" text="  Logout / Exit" onAction="#onLogout" styleClass="sidebar-logout-button">
+                    <graphic><Label text="🚪" styleClass="nav-icon" /></graphic>
+                </Button>
+                <VBox styleClass="sidebar-status-box">
+                    <Label text="● Offline Mode (MySQL)" styleClass="sidebar-mode-badge" />
+                    <Label text="v1.0.0 • Desktop Edition" styleClass="sidebar-version-text" />
+                </VBox>
+            </VBox>
+
+        </VBox>
+    </left>
+
+    <!-- ========================================================================= -->
+    <!-- CENTER: TOP HEADER & DYNAMIC CONTENT AREA                                 -->
+    <!-- ========================================================================= -->
+    <center>
+        <VBox>
+            
+            <!-- Reusable Top Header Bar -->
+            <HBox styleClass="top-header-bar">
+                <VBox spacing="2">
+                    <Label fx:id="lblPageTitle" text="Dashboard" styleClass="header-page-title" />
+                    <Label fx:id="lblPageSubtitle" text="Overview of Mandi operations, payments, and receivables" styleClass="header-date-text" />
+                </VBox>
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <HBox spacing="14" alignment="CENTER_RIGHT">
+                    <Label fx:id="lblHeaderDate" text="Date: 07/11/2026" styleClass="header-date-text" style="-fx-font-weight: bold;" />
+                    
+                    <!-- Notification Icon Placeholder -->
+                    <StackPane styleClass="header-icon-button">
+                        <Label text="🔔" styleClass="header-icon-text" />
+                    </StackPane>
+
+                    <!-- User Profile Card -->
+                    <HBox styleClass="user-profile-box" spacing="10">
+                        <StackPane styleClass="user-avatar-circle">
+                            <Label text="PB" styleClass="user-avatar-text" />
+                        </StackPane>
+                        <VBox spacing="1">
+                            <Label fx:id="lblUserName" text="Padmakar Jairamsa Banarase" styleClass="user-name-text" />
+                            <Label fx:id="lblUserRole" text="Proprietor / Dalal" styleClass="user-role-text" />
+                        </VBox>
+                    </HBox>
+                </HBox>
+            </HBox>
+
+            <!-- Scrollable Content Pane Area -->
+            <ScrollPane styleClass="main-content-scroll" fitToWidth="true" VBox.vgrow="ALWAYS">
+                <StackPane fx:id="contentArea" styleClass="content-pane" />
+            </ScrollPane>
+
+        </VBox>
+    </center>
+
+</BorderPane>
+

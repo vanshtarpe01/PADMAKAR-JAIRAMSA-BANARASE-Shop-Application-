@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bajimandi.pjb.controller.ShopSettingsController"
+      spacing="20"
+      alignment="TOP_LEFT">
+
+    <!-- Header Description Banner -->
+    <HBox styleClass="demo-banner" alignment="CENTER_LEFT" spacing="12">
+        <Label text="ℹ️" style="-fx-font-size: 16px;" />
+        <VBox spacing="2">
+            <Label text="Shop Profile &amp; Printing Configuration" styleClass="demo-banner-title" />
+            <Label text="The business information configured below is printed on all official mandi receipts, farmer bills (patti), and customer invoices."
+                   styleClass="demo-banner-text" wrapText="true" />
+        </VBox>
+    </HBox>
+
+    <!-- Backup & Restore Quick Access Banner -->
+    <HBox style="-fx-background-color: #f0fdf4; -fx-border-color: #bbf7d0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 12 16;"
+          alignment="CENTER_LEFT" spacing="14">
+        <Label text="💾" style="-fx-font-size: 22px;" />
+        <VBox spacing="2" HBox.hgrow="ALWAYS">
+            <Label text="Database Backup &amp; Safe Restore (डेटाबेस बॅकअप आणि पुनर्संचयित प्रणाली)"
+                   style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #166534;" />
+            <Label text="Configure daily automated backups (default 9:00 PM), AES-256-GCM encryption, verify backup integrity, or restore database."
+                   style="-fx-font-size: 11px; -fx-text-fill: #15803d;" wrapText="true" />
+        </VBox>
+        <Button text="💾 Open Backup &amp; Restore Screen" onAction="#onOpenBackupRestore"
+                style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 16; -fx-font-size: 12px;" />
+    </HBox>
+
+    <HBox spacing="20" alignment="TOP_LEFT">
+
+        <!-- Column 1: Shop Settings Form -->
+        <VBox styleClass="card" spacing="14" HBox.hgrow="ALWAYS" maxWidth="620">
+            
+            <VBox spacing="2">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="🏪" style="-fx-font-size: 16px;" />
+                    <Label text="Mandi Shop Profile" styleClass="card-title" />
+                </HBox>
+                <Label text="Configure shop identity, market registration, and invoice prefixes." styleClass="card-subtitle" />
+            </VBox>
+
+            <Separator />
+
+            <!-- Form Grid -->
+            <GridPane hgap="14" vgap="12">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50" hgrow="ALWAYS" />
+                    <ColumnConstraints percentWidth="50" hgrow="ALWAYS" />
+                </columnConstraints>
+
+                <!-- Row 0: Shop Name -->
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.columnSpan="2">
+                    <Label text="Shop / Business Name *" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextField fx:id="txtShopName" promptText="e.g. Padmakar Jairamsa Banarase Mandi Shop" prefHeight="36"
+                               style="-fx-font-size: 13px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <!-- Row 1, Col 0: Owner Name -->
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                    <Label text="Owner / Dalal Name *" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextField fx:id="txtOwnerName" promptText="e.g. Padmakar Jairamsa Banarase" prefHeight="36"
+                               style="-fx-font-size: 13px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <!-- Row 1, Col 1: Shop Number -->
+                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                    <Label text="Shop / Gala Number" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextField fx:id="txtShopNumber" promptText="e.g. Shop No. 12, APMC Yard" prefHeight="36"
+                               style="-fx-font-size: 13px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <!-- Row 2, Col 0: Mobile Number -->
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                    <Label text="Mobile Number (India) *" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextField fx:id="txtMobile" promptText="e.g. 9876543210" prefHeight="36"
+                               style="-fx-font-size: 13px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <!-- Row 2, Col 1: Bill Prefix -->
+                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                    <Label text="Bill Prefix *" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextField fx:id="txtBillPrefix" promptText="e.g. PJB- or BILL-" prefHeight="36"
+                               style="-fx-font-size: 13px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <!-- Row 3: Address -->
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
+                    <Label text="Business Address" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextArea fx:id="txtAddress" promptText="e.g. Main Vegetable Market, Krushi Utpanna Bajar Samiti"
+                              prefRowCount="2" wrapText="true"
+                              style="-fx-font-size: 12px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <!-- Row 4: Language Selection -->
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="4">
+                    <Label text="Preferred Language" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <ComboBox fx:id="cmbLanguage" prefHeight="36" maxWidth="Infinity"
+                              style="-fx-font-size: 12px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+            </GridPane>
+
+            <!-- Status Message Label -->
+            <Label fx:id="lblStatusMessage" text="" wrapText="true" visible="false" managed="false"
+                   style="-fx-font-size: 12px; -fx-font-weight: bold;" />
+
+            <!-- Action Buttons -->
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Button fx:id="btnSaveSettings" text="💾 Save Settings" onAction="#onSaveSettings"
+                        styleClass="btn, btn-primary" />
+                <Button fx:id="btnResetChanges" text="↺ Reset Changes" onAction="#onResetChanges"
+                        styleClass="btn, btn-secondary" />
+            </HBox>
+
+        </VBox>
+
+        <!-- Column 2: Password Change Card -->
+        <VBox HBox.hgrow="ALWAYS" maxWidth="620">
+            <fx:include source="change-password.fxml" fx:id="changePasswordView" />
+        </VBox>
+
+    </HBox>
+
+</VBox>
+

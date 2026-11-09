@@ -1,0 +1,428 @@
+/* ==============================================================================
+ * Bajimandi Dalal Management System - UI Components Stylesheet
+ * File: components.css
+ * Reusable Cards, Buttons, Tables, Badges, Banners and Placeholder Styles
+ * ============================================================================== */
+
+/* --- Generic Card Containers --- */
+.card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 8px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 18px 20px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.03), 6, 0, 0, 1);
+}
+
+.card-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.card-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748b;
+}
+
+/* --- KPI Summary Metric Cards --- */
+.kpi-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 8px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px 18px;
+    -fx-spacing: 6px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.03), 4, 0, 0, 1);
+}
+
+.kpi-card-header {
+    -fx-alignment: center-left;
+    -fx-spacing: 8px;
+}
+
+.kpi-title {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #64748b;
+}
+
+.kpi-icon {
+    -fx-font-size: 16px;
+}
+
+.kpi-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.kpi-subtitle {
+    -fx-font-size: 11px;
+    -fx-text-fill: #94a3b8;
+}
+
+/* KPI Variant Accents (Colored Left Accent Borders) */
+.kpi-card-danger {
+    -fx-border-color: #e2e8f0 #e2e8f0 #e2e8f0 #ef4444;
+    -fx-border-width: 1px 1px 1px 4px;
+}
+.kpi-card-danger .kpi-value {
+    -fx-text-fill: #b91c1c;
+}
+
+.kpi-card-warning {
+    -fx-border-color: #e2e8f0 #e2e8f0 #e2e8f0 #f59e0b;
+    -fx-border-width: 1px 1px 1px 4px;
+}
+.kpi-card-warning .kpi-value {
+    -fx-text-fill: #d97706;
+}
+
+.kpi-card-primary {
+    -fx-border-color: #e2e8f0 #e2e8f0 #e2e8f0 #2563eb;
+    -fx-border-width: 1px 1px 1px 4px;
+}
+.kpi-card-primary .kpi-value {
+    -fx-text-fill: #1d4ed8;
+}
+
+.kpi-card-success {
+    -fx-border-color: #e2e8f0 #e2e8f0 #e2e8f0 #10b981;
+    -fx-border-width: 1px 1px 1px 4px;
+}
+.kpi-card-success .kpi-value {
+    -fx-text-fill: #047857;
+}
+
+.kpi-card-purple {
+    -fx-border-color: #e2e8f0 #e2e8f0 #e2e8f0 #8b5cf6;
+    -fx-border-width: 1px 1px 1px 4px;
+}
+.kpi-card-purple .kpi-value {
+    -fx-text-fill: #6d28d9;
+}
+
+.kpi-card-emerald {
+    -fx-border-color: #e2e8f0 #e2e8f0 #e2e8f0 #059669;
+    -fx-border-width: 1px 1px 1px 4px;
+}
+.kpi-card-emerald .kpi-value {
+    -fx-text-fill: #065f46;
+}
+
+.kpi-card-indigo {
+    -fx-border-color: #e2e8f0 #e2e8f0 #e2e8f0 #6366f1;
+    -fx-border-width: 1px 1px 1px 4px;
+}
+.kpi-card-indigo .kpi-value {
+    -fx-text-fill: #4338ca;
+}
+
+/* --- Demonstration Banner --- */
+.demo-banner {
+    -fx-background-color: #f0fdf4;
+    -fx-background-radius: 8px;
+    -fx-border-color: #bbf7d0;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 12px 18px;
+    -fx-spacing: 12px;
+    -fx-alignment: center-left;
+}
+
+.demo-banner-badge {
+    -fx-background-color: #059669;
+    -fx-background-radius: 4px;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+}
+
+.demo-banner-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #065f46;
+}
+
+.demo-banner-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: #047857;
+}
+
+/* --- Action & Button Styles --- */
+.btn {
+    -fx-background-radius: 6px;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+    -fx-alignment: center;
+    -fx-graphic-text-gap: 8px;
+}
+
+.btn-primary {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.25), 4, 0, 0, 1);
+}
+.btn-primary:hover {
+    -fx-background-color: #1d4ed8;
+}
+.btn-primary:pressed {
+    -fx-background-color: #1e40af;
+}
+
+.btn-secondary {
+    -fx-background-color: #f1f5f9;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+    -fx-text-fill: #334155;
+}
+.btn-secondary:hover {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #0f172a;
+}
+
+.btn-outline {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #2563eb;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+    -fx-text-fill: #2563eb;
+}
+.btn-outline:hover {
+    -fx-background-color: #eff6ff;
+}
+
+.btn-success {
+    -fx-background-color: #10b981;
+    -fx-text-fill: #ffffff;
+}
+.btn-success:hover {
+    -fx-background-color: #059669;
+}
+
+.btn-danger {
+    -fx-background-color: #ef4444;
+    -fx-text-fill: #ffffff;
+}
+.btn-danger:hover {
+    -fx-background-color: #dc2626;
+}
+
+.quick-action-btn {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 6px;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+    -fx-text-fill: #1e293b;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 9px 16px;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 8px;
+}
+.quick-action-btn:hover {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #2563eb;
+    -fx-text-fill: #2563eb;
+}
+
+/* --- Status Badges --- */
+.badge {
+    -fx-background-radius: 12px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 10px;
+    -fx-alignment: center;
+}
+
+.badge-finalized, .badge-paid {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+}
+
+.badge-draft {
+    -fx-background-color: #fef9c3;
+    -fx-text-fill: #a16207;
+}
+
+.badge-unpaid {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #b91c1c;
+}
+
+.badge-partial {
+    -fx-background-color: #ffedd5;
+    -fx-text-fill: #c2410c;
+}
+
+/* --- Table View Styling --- */
+.custom-table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+}
+
+.custom-table-view .column-header-background {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.custom-table-view .column-header {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-size: 36px;
+    -fx-padding: 6px 10px;
+}
+
+.custom-table-view .column-header .label {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #475569;
+    -fx-alignment: center-left;
+}
+
+.custom-table-view .table-row-cell {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #f1f5f9;
+    -fx-border-width: 0 0 1px 0;
+    -fx-cell-size: 38px;
+}
+
+.custom-table-view .table-row-cell:odd {
+    -fx-background-color: #fafbfd;
+}
+
+.custom-table-view .table-row-cell:hover {
+    -fx-background-color: #f1f5f9;
+}
+
+.custom-table-view .table-row-cell:selected {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #1e40af;
+}
+
+.custom-table-view .table-cell {
+    -fx-alignment: center-left;
+    -fx-padding: 0 10px;
+    -fx-text-fill: #1e293b;
+    -fx-font-size: 12px;
+}
+
+/* --- Placeholder View Styling --- */
+.placeholder-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 36px 44px;
+    -fx-alignment: center;
+    -fx-spacing: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 10, 0, 0, 2);
+}
+
+.placeholder-badge {
+    -fx-background-color: #dbeafe;
+    -fx-background-radius: 12px;
+    -fx-text-fill: #1d4ed8;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 14px;
+}
+
+.placeholder-icon-circle {
+    -fx-background-color: #eff6ff;
+    -fx-background-radius: 36px;
+    -fx-min-width: 72px;
+    -fx-min-height: 72px;
+    -fx-max-width: 72px;
+    -fx-max-height: 72px;
+    -fx-alignment: center;
+}
+
+.placeholder-icon-text {
+    -fx-font-size: 32px;
+}
+
+.placeholder-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.placeholder-desc {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748b;
+    -fx-text-alignment: center;
+    -fx-max-width: 520px;
+}
+
+.feature-box {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px 20px;
+    -fx-spacing: 10px;
+    -fx-max-width: 520px;
+}
+
+.feature-box-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #334155;
+}
+
+.feature-item-row {
+    -fx-alignment: center-left;
+    -fx-spacing: 10px;
+}
+
+.feature-check-icon {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #10b981;
+}
+
+.feature-item-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: #475569;
+}
+
+/* --- Pill & Segmented Buttons for Reports --- */
+.pill-button {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #475569;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6px;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+    -fx-padding: 5px 14px;
+    -fx-cursor: hand;
+}
+
+.pill-button:hover {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #0f172a;
+}
+
+.pill-button:selected {
+    -fx-background-color: #0f766e;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #0f766e;
+}
+
+

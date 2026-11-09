@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bajimandi.pjb.controller.FarmerPaymentFormDialogController"
+            fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+            prefWidth="940.0" prefHeight="700.0"
+            style="-fx-background-color: #f8fafc; -fx-background: #f8fafc;"
+            stylesheets="@../css/main.css, @../css/components.css">
+
+    <content>
+        <VBox spacing="16.0" style="-fx-padding: 22px; -fx-background-color: #f8fafc;">
+
+            <!-- Header Section -->
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="💳" style="-fx-font-size: 20px;"/>
+                        <Label fx:id="lblDialogTitle" text="Record Farmer Payment / शेतकरी पेमेंट नोंदणी"
+                               style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                    </HBox>
+                    <Label fx:id="lblDialogSubtitle"
+                           text="Disburse cash, UPI, or bank payments, manually allocate against bills, or record as advance"
+                           style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                </VBox>
+            </HBox>
+
+            <!-- Error Banner -->
+            <VBox fx:id="bannerError" managed="false" visible="false" spacing="4.0"
+                  style="-fx-background-color: #fef2f2; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 10px 14px;">
+                <Label fx:id="lblErrorMessage" text="Validation error" wrapText="true"
+                       style="-fx-text-fill: #b91c1c; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+            </VBox>
+
+            <!-- 1. Farmer Selection & Account Balance Card -->
+            <VBox spacing="12.0" styleClass="card">
+                <Label text="1. Farmer Details &amp; Balance / शेतकरी व खाते शिल्लक" styleClass="card-title"/>
+
+                <GridPane hgap="16.0" vgap="12.0">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="300.0" prefWidth="380.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="220.0" prefWidth="250.0"/>
+                        <ColumnConstraints minWidth="220.0" prefWidth="250.0"/>
+                    </columnConstraints>
+
+                    <!-- Select Farmer -->
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                        <Label text="Select Farmer / शेतकरी निवडा: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                        <ComboBox fx:id="cmbFarmer" prefHeight="36.0" maxWidth="Infinity"
+                                  promptText="-- Search &amp; Select Active Farmer --"/>
+                        <Label fx:id="lblFarmerContactInfo" text="No farmer selected"
+                               style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                    </VBox>
+
+                    <!-- Outstanding Payable Badge Card -->
+                    <VBox spacing="3.0" GridPane.rowIndex="0" GridPane.columnIndex="1"
+                          style="-fx-background-color: #fef2f2; -fx-padding: 10px 14px; -fx-background-radius: 6px; -fx-border-color: #fecaca; -fx-border-radius: 6px;">
+                        <Label text="CURRENT OUTSTANDING PAYABLE" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #991b1b;"/>
+                        <Label fx:id="lblFarmerOutstanding" text="₹ 0.00" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #b91c1c;"/>
+                        <Label text="Amount dalal owes to farmer" style="-fx-font-size: 10px; -fx-text-fill: #7f1d1d;"/>
+                    </VBox>
+
+                    <!-- Current Advance Badge Card -->
+                    <VBox spacing="3.0" GridPane.rowIndex="0" GridPane.columnIndex="2"
+                          style="-fx-background-color: #ecfdf5; -fx-padding: 10px 14px; -fx-background-radius: 6px; -fx-border-color: #a7f3d0; -fx-border-radius: 6px;">
+                        <Label text="AVAILABLE FARMER ADVANCE" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #065f46;"/>
+                        <Label fx:id="lblFarmerAdvance" text="₹ 0.00" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #047857;"/>
+                        <Label text="Unallocated advance balance" style="-fx-font-size: 10px; -fx-text-fill: #064e3b;"/>
+                    </VBox>
+                </GridPane>
+            </VBox>
+
+            <!-- 2. Payment Details Card -->
+            <VBox spacing="12.0" styleClass="card">
+                <Label text="2. Payment Details / पेमेंट तपशील" styleClass="card-title"/>
+
+                <GridPane hgap="16.0" vgap="12.0">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="150.0" prefWidth="180.0"/>
+                        <ColumnConstraints minWidth="160.0" prefWidth="200.0"/>
+                        <ColumnConstraints minWidth="160.0" prefWidth="180.0"/>
+                        <ColumnConstraints minWidth="200.0" prefWidth="240.0" hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <!-- Labels -->
+                    <Label text="Payment Date / दिनांक: *" GridPane.rowIndex="0" GridPane.columnIndex="0"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                    <Label text="Payment Amount (₹) / रक्कम: *" GridPane.rowIndex="0" GridPane.columnIndex="1"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                    <Label text="Payment Mode: *" GridPane.rowIndex="0" GridPane.columnIndex="2"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                    <Label text="Reference / UTR / Cheque No:" GridPane.rowIndex="0" GridPane.columnIndex="3"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+
+                    <!-- Inputs -->
+                    <DatePicker fx:id="dpPaymentDate" prefHeight="36.0" maxWidth="Infinity"
+                                GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+
+                    <TextField fx:id="txtPaymentAmount" promptText="e.g. 20000.00" prefHeight="36.0"
+                               style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-alignment: CENTER_RIGHT;"
+                               GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                    <ComboBox fx:id="cmbPaymentMode" prefHeight="36.0" maxWidth="Infinity"
+                              GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+
+                    <TextField fx:id="txtReferenceNumber" promptText="Optional: UPI UTR / IMPS / Cheque No" prefHeight="36.0"
+                               style="-fx-font-size: 12px;"
+                               GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+                    <!-- Notes -->
+                    <Label text="Notes / Remarks (टीप):" GridPane.rowIndex="2" GridPane.columnIndex="0"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                    <TextField fx:id="txtNotes" promptText="e.g. Paid in Mandi office, Advance for next lot" prefHeight="36.0"
+                               style="-fx-font-size: 12px;"
+                               GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+                </GridPane>
+            </VBox>
+
+            <!-- 3. Manual Bill Allocation Card -->
+            <VBox spacing="12.0" styleClass="card">
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                        <Label text="3. Manual Bill Allocation / पावतीनुसार वाटप (पर्यायी)" styleClass="card-title"/>
+                        <Label text="Specify how much of this payment applies to each finalized bill. Any unallocated balance remains as farmer advance."
+                               style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                    </VBox>
+
+                    <!-- Quick Allocation Action Buttons -->
+                    <Button fx:id="btnQuickFIFO" text="⚡ Auto-allocate (Oldest First)" onAction="#handleQuickFIFO"
+                            style="-fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-font-size: 11px; -fx-cursor: hand; -fx-padding: 5px 12px;"/>
+                    <Button fx:id="btnClearAllocations" text="✕ Clear Allocations" onAction="#handleClearAllocations"
+                            style="-fx-background-color: transparent; -fx-text-fill: #ef4444; -fx-font-size: 11px; -fx-cursor: hand;"/>
+                </HBox>
+
+                <!-- Eligible Bills Table -->
+                <TableView fx:id="tblEligibleBills" prefHeight="170.0" minHeight="130.0"
+                           style="-fx-border-color: #e2e8f0; -fx-border-width: 1px; -fx-background-radius: 4px;">
+                    <columns>
+                        <TableColumn fx:id="colBillNo" text="Bill Number" prefWidth="150.0" style="-fx-alignment: CENTER; -fx-font-family: monospace; -fx-font-weight: bold;"/>
+                        <TableColumn fx:id="colBillDate" text="Bill Date" prefWidth="110.0" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="colNetPayable" text="Net Payable (₹)" prefWidth="140.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                        <TableColumn fx:id="colAlreadyAllocated" text="Already Paid (₹)" prefWidth="140.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                        <TableColumn fx:id="colRemainingOutstanding" text="Remaining Due (₹)" prefWidth="150.0" style="-fx-alignment: CENTER_RIGHT; -fx-font-weight: bold; -fx-text-fill: #b91c1c;"/>
+                        <TableColumn fx:id="colAmountToAllocate" text="Allocate Amount (₹)" prefWidth="170.0" style="-fx-alignment: CENTER;"/>
+                    </columns>
+                    <placeholder>
+                        <Label fx:id="lblBillsTablePlaceholder" text="Select a farmer to view eligible finalized bills, or leave empty for 100% advance payment." style="-fx-text-fill: #94a3b8; -fx-font-size: 12px;"/>
+                    </placeholder>
+                </TableView>
+            </VBox>
+
+            <!-- 4. Live Financial Summary Card -->
+            <HBox spacing="14.0" alignment="CENTER_LEFT"
+                  style="-fx-background-color: #ffffff; -fx-padding: 16px 20px; -fx-background-radius: 8px; -fx-border-color: #cbd5e1; -fx-border-radius: 8px; -fx-border-width: 1px;">
+
+                <!-- Payment Amount -->
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                    <Label text="PAYMENT AMOUNT (एकूण रक्कम)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblTotalPaymentAmount" text="₹ 0.00" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                    <Label text="Cash / UPI / Bank disbursement" style="-fx-font-size: 10px; -fx-text-fill: #64748b;"/>
+                </VBox>
+
+                <Separator orientation="VERTICAL" style="-fx-opacity: 0.6;"/>
+
+                <!-- Total Allocated -->
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                    <Label text="TOTAL ALLOCATED (पावतीला वाटप)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblTotalAllocatedAmount" text="₹ 0.00" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2563eb;"/>
+                    <Label fx:id="lblAllocationsCount" text="0 Bills receiving payment" style="-fx-font-size: 10px; -fx-text-fill: #64748b;"/>
+                </VBox>
+
+                <Separator orientation="VERTICAL" style="-fx-opacity: 0.6;"/>
+
+                <!-- Unallocated Advance -->
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"
+                      style="-fx-background-color: #eff6ff; -fx-padding: 8px 14px; -fx-background-radius: 6px; -fx-border-color: #bfdbfe; -fx-border-radius: 6px;">
+                    <Label text="UNALLOCATED ADVANCE (शेतकरी उचल)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #1e40af;"/>
+                    <Label fx:id="lblUnallocatedAdvance" text="₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #1d4ed8;"/>
+                    <Label text="Retained in farmer account as advance" style="-fx-font-size: 10px; -fx-text-fill: #3b82f6;"/>
+                </VBox>
+            </HBox>
+
+            <!-- 5. Footer Buttons Bar -->
+            <HBox spacing="12.0" alignment="CENTER_RIGHT" style="-fx-padding: 8px 0;">
+                <Pane HBox.hgrow="ALWAYS"/>
+
+                <Button fx:id="btnCancel" text="Cancel" onAction="#handleCancel"
+                        styleClass="btn, btn-secondary" prefWidth="110.0" prefHeight="38.0"/>
+
+                <Button fx:id="btnSavePayment" text="Save Payment (पेमेंट नोंदवा) ✓" onAction="#handleSavePayment"
+                        styleClass="btn, btn-success" prefHeight="38.0" prefWidth="220.0"/>
+            </HBox>
+
+        </VBox>
+    </content>
+</ScrollPane>
+

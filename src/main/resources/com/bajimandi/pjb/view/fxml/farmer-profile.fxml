@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bajimandi.pjb.controller.FarmerProfileController"
+            fitToWidth="true" style="-fx-background-color: #f8fafc;"
+            stylesheets="@../css/main.css, @../css/components.css">
+
+    <VBox spacing="18.0" style="-fx-background-color: #f8fafc;">
+        <padding>
+            <Insets top="20.0" right="24.0" bottom="30.0" left="24.0"/>
+        </padding>
+
+        <!-- Top Navigation & Action Header -->
+        <HBox alignment="CENTER_LEFT" spacing="16.0"
+              style="-fx-background-color: #ffffff; -fx-padding: 14px 20px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+
+            <Button fx:id="btnBack" text="← Back to Farmer List" onAction="#handleBack"
+                    styleClass="btn, btn-secondary"/>
+
+            <Separator orientation="VERTICAL" style="-fx-pref-height: 24px;"/>
+
+            <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                <HBox spacing="10.0" alignment="CENTER_LEFT">
+                    <Label fx:id="lblFarmerName" text="Farmer Name"
+                           style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                    <Label fx:id="lblFarmerCode" text="[F0000]"
+                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblStatusBadge" text="ACTIVE" styleClass="badge"/>
+                </HBox>
+                <Label fx:id="lblFarmerLocation" text="Village • Mobile"
+                       style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+            </VBox>
+
+            <!-- Actions -->
+            <HBox spacing="10.0" alignment="CENTER_RIGHT">
+                <Button fx:id="btnEditFarmer" text="✏ Edit Details" onAction="#handleEditFarmer"
+                        styleClass="btn, btn-outline"/>
+                <Button fx:id="btnToggleStatus" text="🚫 Deactivate" onAction="#handleToggleStatus"
+                        styleClass="btn, btn-secondary"/>
+            </HBox>
+        </HBox>
+
+        <!-- 4 Financial KPI Summary Cards -->
+        <GridPane hgap="16.0" vgap="16.0">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="25.0"/>
+                <ColumnConstraints percentWidth="25.0"/>
+                <ColumnConstraints percentWidth="25.0"/>
+                <ColumnConstraints percentWidth="25.0"/>
+            </columnConstraints>
+
+            <!-- 1. Total Finalized Bills -->
+            <VBox styleClass="kpi-card, kpi-card-primary" GridPane.columnIndex="0">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="📋" style="-fx-font-size: 16px;"/>
+                    <Label text="TOTAL BILLS AMOUNT" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblTotalBillsAmount" text="₹ 0.00" styleClass="kpi-value"/>
+                <Label fx:id="lblFinalizedBillsCount" text="0 finalized bills" styleClass="kpi-subtitle"/>
+            </VBox>
+
+            <!-- 2. Total Payments Disbursed -->
+            <VBox styleClass="kpi-card, kpi-card-indigo" GridPane.columnIndex="1">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="💳" style="-fx-font-size: 16px;"/>
+                    <Label text="TOTAL PAYMENTS PAID" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblTotalPayments" text="₹ 0.00" styleClass="kpi-value"/>
+                <Label text="Valid disbursements" styleClass="kpi-subtitle"/>
+            </VBox>
+
+            <!-- 3. Current Outstanding Payable -->
+            <VBox styleClass="kpi-card, kpi-card-danger" GridPane.columnIndex="2">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="⚠️" style="-fx-font-size: 16px;"/>
+                    <Label text="OUTSTANDING PAYABLE" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblOutstandingPayable" text="₹ 0.00" styleClass="kpi-value"
+                       style="-fx-text-fill: #b91c1c;"/>
+                <Label text="Net amount owed to farmer" styleClass="kpi-subtitle"/>
+            </VBox>
+
+            <!-- 4. Unallocated Advance -->
+            <VBox styleClass="kpi-card, kpi-card-purple" GridPane.columnIndex="3">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="🏦" style="-fx-font-size: 16px;"/>
+                    <Label text="UNALLOCATED ADVANCE" styleClass="kpi-title"/>
+                </HBox>
+                <Label fx:id="lblUnallocatedAdvance" text="₹ 0.00" styleClass="kpi-value"
+                       style="-fx-text-fill: #6d28d9;"/>
+                <Label text="Advance payment on credit" styleClass="kpi-subtitle"/>
+            </VBox>
+        </GridPane>
+
+        <!-- Personal Information Card -->
+        <VBox styleClass="card" spacing="12.0">
+            <Label text="Farmer Personal Details / शेतकरी माहिती" styleClass="card-title"/>
+            <Separator style="-fx-opacity: 0.5;"/>
+
+            <GridPane hgap="24.0" vgap="10.0">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="130.0" prefWidth="140.0"/>
+                    <ColumnConstraints minWidth="200.0" prefWidth="250.0"/>
+                    <ColumnConstraints minWidth="130.0" prefWidth="140.0"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+
+                <Label text="Farmer ID:" style="-fx-font-weight: bold; -fx-text-fill: #64748b;" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label fx:id="lblProfileId" text="-" style="-fx-font-weight: bold; -fx-text-fill: #0f172a;" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                <Label text="Registration Date:" style="-fx-font-weight: bold; -fx-text-fill: #64748b;" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                <Label fx:id="lblProfileCreated" text="-" style="-fx-text-fill: #0f172a;" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                <Label text="Mobile Number:" style="-fx-font-weight: bold; -fx-text-fill: #64748b;" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label fx:id="lblProfileMobile" text="-" style="-fx-text-fill: #0f172a;" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                <Label text="Village / Town:" style="-fx-font-weight: bold; -fx-text-fill: #64748b;" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                <Label fx:id="lblProfileVillage" text="-" style="-fx-text-fill: #0f172a;" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+                <Label text="Address:" style="-fx-font-weight: bold; -fx-text-fill: #64748b;" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <Label fx:id="lblProfileAddress" text="-" wrapText="true" style="-fx-text-fill: #0f172a;" GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+
+                <Label text="Notes:" style="-fx-font-weight: bold; -fx-text-fill: #64748b;" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <Label fx:id="lblProfileNotes" text="-" wrapText="true" style="-fx-text-fill: #0f172a;" GridPane.rowIndex="3" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+            </GridPane>
+        </VBox>
+
+        <!-- Chronological Account Ledger Section -->
+        <VBox styleClass="card" spacing="14.0">
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                    <Label text="Transaction History &amp; Account Ledger / व्यवहार खातेवही" styleClass="card-title"/>
+                    <Label text="Chronological list of finalized produce bills (Patti) and disbursed payments with running balance"
+                           styleClass="card-subtitle"/>
+                </VBox>
+
+                <!-- Ledger Filters -->
+                <Label text="From:" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <DatePicker fx:id="dpFromDate" prefWidth="125.0" prefHeight="32.0"/>
+
+                <Label text="To:" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                <DatePicker fx:id="dpToDate" prefWidth="125.0" prefHeight="32.0"/>
+
+                <ComboBox fx:id="cmbTransactionType" prefWidth="140.0" prefHeight="32.0"/>
+
+                <Button fx:id="btnApplyFilter" text="Filter" onAction="#handleApplyLedgerFilter"
+                        styleClass="btn, btn-primary" prefHeight="32.0"/>
+                <Button fx:id="btnClearFilter" text="Clear" onAction="#handleClearLedgerFilter"
+                        styleClass="btn, btn-secondary" prefHeight="32.0"/>
+            </HBox>
+
+            <Separator style="-fx-opacity: 0.5;"/>
+
+            <!-- Loading Indicator -->
+            <HBox fx:id="boxLedgerLoading" alignment="CENTER_LEFT" spacing="8.0" visible="false" managed="false"
+                  style="-fx-background-color: #eff6ff; -fx-padding: 6px 12px; -fx-background-radius: 4px;">
+                <ProgressIndicator prefWidth="14.0" prefHeight="14.0"/>
+                <Label text="Loading ledger transactions..." style="-fx-font-size: 11px; -fx-text-fill: #1d4ed8; -fx-font-weight: bold;"/>
+            </HBox>
+
+            <!-- Ledger Table -->
+            <TableView fx:id="tblLedger" prefHeight="320.0"
+                       style="-fx-border-color: #e2e8f0; -fx-border-width: 1px; -fx-background-radius: 6px;">
+                <columns>
+                    <TableColumn fx:id="colLedgerDate" text="Date" prefWidth="100.0" style="-fx-alignment: CENTER;"/>
+                    <TableColumn fx:id="colLedgerType" text="Type" prefWidth="90.0" style="-fx-alignment: CENTER;"/>
+                    <TableColumn fx:id="colLedgerRef" text="Ref No" prefWidth="120.0" style="-fx-alignment: CENTER;"/>
+                    <TableColumn fx:id="colLedgerDesc" text="Description" prefWidth="250.0"/>
+                    <TableColumn fx:id="colLedgerDebit" text="Debit (Paid ₹)" prefWidth="130.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colLedgerCredit" text="Credit (Bill ₹)" prefWidth="130.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                    <TableColumn fx:id="colLedgerBalance" text="Running Balance (₹)" prefWidth="150.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                </columns>
+                <placeholder>
+                    <VBox alignment="CENTER" spacing="6.0" style="-fx-padding: 24px;">
+                        <Label text="📖" style="-fx-font-size: 24px; -fx-opacity: 0.6;"/>
+                        <Label text="No transaction history recorded for this farmer."
+                               style="-fx-font-size: 13px; -fx-text-fill: #64748b; -fx-font-weight: bold;"/>
+                        <Label text="Finalized produce bills and payments will appear here chronologically."
+                               style="-fx-font-size: 11px; -fx-text-fill: #94a3b8;"/>
+                    </VBox>
+                </placeholder>
+            </TableView>
+
+            <!-- Ledger Summary Footer -->
+            <HBox spacing="20.0" alignment="CENTER_RIGHT"
+                  style="-fx-background-color: #f8fafc; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #e2e8f0; -fx-border-radius: 6px; -fx-border-width: 1px;">
+                <HBox spacing="6.0" alignment="CENTER_LEFT">
+                    <Label text="Total Debits (Disbursed):" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblLedgerTotalDebit" text="₹ 0.00" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #4338ca;"/>
+                </HBox>
+                <HBox spacing="6.0" alignment="CENTER_LEFT">
+                    <Label text="Total Credits (Bills):" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblLedgerTotalCredit" text="₹ 0.00" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
+                </HBox>
+                <HBox spacing="6.0" alignment="CENTER_LEFT">
+                    <Label text="Current Net Balance:" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblLedgerNetBalance" text="₹ 0.00" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #b91c1c;"/>
+                </HBox>
+            </HBox>
+        </VBox>
+
+    </VBox>
+</ScrollPane>
+
