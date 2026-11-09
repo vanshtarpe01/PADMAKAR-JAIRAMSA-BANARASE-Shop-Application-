@@ -101,6 +101,30 @@ public class FarmerBill {
         this.grossTotal = (grossTotal != null) ? grossTotal.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
     }
 
+    public BigDecimal getCommissionPercentage() {
+        return commissionPercentage != null ? commissionPercentage : BigDecimal.ZERO;
+    }
+
+    public void setCommissionPercentage(BigDecimal commissionPercentage) {
+        this.commissionPercentage = (commissionPercentage != null) 
+                ? commissionPercentage.setScale(2, RoundingMode.HALF_UP) 
+                : BigDecimal.ZERO;
+    }
+
+    public BigDecimal getCommissionAmount() {
+        return commissionAmount != null ? commissionAmount : BigDecimal.ZERO;
+    }
+
+    public void setCommissionAmount(BigDecimal commissionAmount) {
+        this.commissionAmount = (commissionAmount != null) 
+                ? commissionAmount.setScale(2, RoundingMode.HALF_UP) 
+                : BigDecimal.ZERO;
+    }
+
+    public String getFormattedCommissionAmount() {
+        return CurrencyFormatter.format(getCommissionAmount());
+    }
+
     public BigDecimal getExpenseTotal() {
         return expenseTotal != null ? expenseTotal : BigDecimal.ZERO;
     }

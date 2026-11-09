@@ -89,6 +89,37 @@ public class BillCalculationService {
     }
 
     /**
+     * Calculates the Dalal commission amount based on gross produce sales and commission percentage:
+     * Commission Amount = Gross Commodity Sales Total * Commission Percentage / 100.
+     *
+     * @param grossTotal           Total gross auction sales amount.
+     * @param commissionPercentage Commission percentage rate (e.g. 2.0 for 2%).
+     * @return Commission amount scaled to 2 decimal places with HALF_UP rounding.
+     */
+    public BigDecimal calculateCommission(BigDecimal grossTotal, BigDecimal commissionPercentage) {
+        if (grossTotal == null || commissionPercentage == null ||
+                grossTotal.compareTo(BigDecimal.ZERO) <= 0 || commissionPercentage.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO.setScale(CURRENCY_SCALE, ROUNDING_MODE);
+        }
+        return grossTotal.multiply(commissionPercentage)
+                .divide(new BigDecimal("100"), CURRENCY_SCALE, ROUNDING_MODE);
+    }
+
+    /**
+     * Calculates the total expenses including other expenses (Hamali, Mapai, Freight, etc.)
+     * and the Dalal commission amount.
+     *
+     * @param otherExpenses    Sum of general deduction rows.
+     * @param commissionAmount Commission calculated from gross produce sales.
+     * @return Total deductions amount.
+     */
+    public BigDecimal calculateTotalExpenses(BigDecimal otherExpenses, BigDecimal commissionAmount) {
+        BigDecimal other = (otherExpenses != null) ? otherExpenses : BigDecimal.ZERO;
+        BigDecimal comm = (commissionAmount != null) ? commissionAmount : BigDecimal.ZERO;
+        return other.add(comm).setScale(CURRENCY_SCALE, ROUNDING_MODE);
+    }
+
+    /**
      * Calculates net amount payable to the farmer:
      * Net Payable = Gross Produce Total - Total Expense Deductions.
      *
@@ -103,7 +134,7 @@ public class BillCalculationService {
     }
 
     /**
-     * Recalculates all items, expenses, gross total, expense total, and net payable in a bill.
+     * Recalculates all items, commission, expenses, gross total, expense total, and net payable in a bill.
      *
      * @param bill The FarmerBill entity to update.
      */
@@ -126,12 +157,21 @@ public class BillCalculationService {
         BigDecimal grossTotal = calculateGrossTotal(bill.getItems());
         bill.setGrossTotal(grossTotal);
 
-        // 3. Compute Total Expenses
-        BigDecimal expenseTotal = calculateExpenseTotal(bill.getExpenses());
-        bill.setExpenseTotal(expenseTotal);
+        // 3. Compute Commission Amount based on Gross Produce Sales
+        BigDecimal commissionPct = (bill.getCommissionPercentage() != null)
+                ? bill.getCommissionPercentage() : BigDecimal.ZERO;
+        BigDecimal commissionAmt = calculateCommission(grossTotal, commissionPct);
+        bill.setCommissionAmount(commissionAmt);
 
-        // 4. Compute Net Payable
-        BigDecimal netPayable = calculateNetPayable(grossTotal, expenseTotal);
+        // 4. Compute Other Expenses Total
+        BigDecimal otherExpenses = calculateExpenseTotal(bill.getExpenses());
+
+        // 5. Total Expenses = Other Expenses + Commission
+        BigDecimal totalExpenses = calculateTotalExpenses(otherExpenses, commissionAmt);
+        bill.setExpenseTotal(totalExpenses);
+
+        // 6. Compute Net Payable = Gross Total - Total Expenses
+        BigDecimal netPayable = calculateNetPayable(grossTotal, totalExpenses);
         bill.setNetPayable(netPayable);
     }
 }
