@@ -13,7 +13,7 @@ class AppConfigTest {
         AppConfig config = AppConfig.getInstance();
 
         assertNotNull(config.getAppName(), "App name should not be null");
-        assertEquals("Bajimandi Dalal Management System", config.getAppName());
+        assertEquals("Bajimandi Management System PJB", config.getAppName());
 
         assertNotNull(config.getAppSubtitle(), "App subtitle should not be null");
         assertEquals("Mandi Billing and Account Management", config.getAppSubtitle());

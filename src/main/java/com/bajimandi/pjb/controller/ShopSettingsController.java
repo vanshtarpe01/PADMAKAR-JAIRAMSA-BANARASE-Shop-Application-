@@ -1,6 +1,5 @@
 package com.bajimandi.pjb.controller;
 
-import com.bajimandi.pjb.exception.AppException;
 import com.bajimandi.pjb.model.ShopSettings;
 import com.bajimandi.pjb.service.ShopSettingsService;
 import javafx.fxml.FXML;
@@ -28,85 +27,182 @@ public class ShopSettingsController {
     @FXML private TextArea txtAddress;
     @FXML private TextField txtBillPrefix;
     @FXML private ComboBox<String> cmbLanguage;
+    @FXML private TextField txtDefaultCommissionPct;
+    @FXML private TextField txtAvailableCommissionPcts;
 
     @FXML private Button btnSaveSettings;
     @FXML private Button btnResetChanges;
     @FXML private Label lblStatusMessage;
 
     private final ShopSettingsService shopSettingsService = ShopSettingsService.getInstance();
+    private final com.bajimandi.pjb.service.CommissionConfigService commissionConfigService = new com.bajimandi.pjb.service.CommissionConfigService();
     private ShopSettings currentSettings;
 
     @FXML
     public void initialize() {
         if (cmbLanguage != null) {
             cmbLanguage.getItems().clear();
-            cmbLanguage.getItems().addAll("English (en)", "Marathi - मराठी (mr)");
+            cmbLanguage.getItems().addAll("English (en)");
         }
 
         loadSettings();
     }
 
-    private void loadSettings() {
-        try {
-            currentSettings = shopSettingsService.getShopSettings();
+    public void loadSettings() {
+        clearStatus();
+        javafx.concurrent.Task<Void> loadTask = new javafx.concurrent.Task<>() {
+            private ShopSettings loaded;
+            private java.math.BigDecimal defPct;
+            private java.util.List<java.math.BigDecimal> pcts;
 
-            if (txtShopName != null) txtShopName.setText(currentSettings.getShopName());
-            if (txtOwnerName != null) txtOwnerName.setText(currentSettings.getOwnerName());
-            if (txtShopNumber != null) txtShopNumber.setText(currentSettings.getShopNumber());
-            if (txtMobile != null) txtMobile.setText(currentSettings.getMobile());
-            if (txtAddress != null) txtAddress.setText(currentSettings.getAddress());
-            if (txtBillPrefix != null) txtBillPrefix.setText(currentSettings.getBillPrefix());
-
-            if (cmbLanguage != null) {
-                if ("mr".equalsIgnoreCase(currentSettings.getLanguage())) {
-                    cmbLanguage.setValue("Marathi - मराठी (mr)");
-                } else {
-                    cmbLanguage.setValue("English (en)");
-                }
+            @Override
+            protected Void call() {
+                loaded = shopSettingsService.getShopSettings();
+                defPct = commissionConfigService.getDefaultPercentage();
+                pcts = commissionConfigService.getAvailablePercentages();
+                return null;
             }
 
-            clearStatus();
-            LOGGER.info("Loaded shop settings into form: " + currentSettings.getShopName());
+            @Override
+            protected void succeeded() {
+                currentSettings = loaded;
+                if (currentSettings != null) {
+                    if (txtShopName != null) txtShopName.setText(currentSettings.getShopName());
+                    if (txtOwnerName != null) txtOwnerName.setText(currentSettings.getOwnerName());
+                    if (txtShopNumber != null) txtShopNumber.setText(currentSettings.getShopNumber());
+                    if (txtMobile != null) txtMobile.setText(currentSettings.getMobile());
+                    if (txtAddress != null) txtAddress.setText(currentSettings.getAddress());
+                    if (txtBillPrefix != null) txtBillPrefix.setText(currentSettings.getBillPrefix());
+                }
+                if (cmbLanguage != null) {
+                    cmbLanguage.setValue("English (en)");
+                }
+                if (txtDefaultCommissionPct != null && defPct != null) {
+                    txtDefaultCommissionPct.setText(defPct.stripTrailingZeros().toPlainString());
+                }
+                if (txtAvailableCommissionPcts != null && pcts != null) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < pcts.size(); i++) {
+                        if (i > 0) sb.append(", ");
+                        sb.append(pcts.get(i).stripTrailingZeros().toPlainString());
+                    }
+                    txtAvailableCommissionPcts.setText(sb.toString());
+                }
+                LOGGER.info("Loaded shop settings into form: " + (currentSettings != null ? currentSettings.getShopName() : ""));
+            }
 
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed to load shop settings: " + e.getMessage(), e);
-            showError("Could not load shop settings from database.");
-        }
+            @Override
+            protected void failed() {
+                LOGGER.log(Level.SEVERE, "Failed to load shop settings", getException());
+                showError("Could not load shop settings from database.");
+            }
+        };
+        Thread t = new Thread(loadTask, "load-shop-settings");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
     private void onSaveSettings() {
         clearStatus();
 
-        try {
-            String shopName = (txtShopName != null) ? txtShopName.getText() : "";
-            String ownerName = (txtOwnerName != null) ? txtOwnerName.getText() : "";
-            String shopNumber = (txtShopNumber != null) ? txtShopNumber.getText() : "";
-            String mobile = (txtMobile != null) ? txtMobile.getText() : "";
-            String address = (txtAddress != null) ? txtAddress.getText() : "";
-            String billPrefix = (txtBillPrefix != null) ? txtBillPrefix.getText() : "BILL-";
+        String shopName = (txtShopName != null && txtShopName.getText() != null) ? txtShopName.getText() : "";
+        String ownerName = (txtOwnerName != null && txtOwnerName.getText() != null) ? txtOwnerName.getText() : "";
+        String shopNumber = (txtShopNumber != null && txtShopNumber.getText() != null) ? txtShopNumber.getText() : "";
+        String mobile = (txtMobile != null && txtMobile.getText() != null) ? txtMobile.getText() : "";
+        String address = (txtAddress != null && txtAddress.getText() != null) ? txtAddress.getText() : "";
+        String billPrefix = (txtBillPrefix != null && txtBillPrefix.getText() != null) ? txtBillPrefix.getText() : "BILL-";
+        String lang = "en";
 
-            String lang = "en";
-            if (cmbLanguage != null && cmbLanguage.getValue() != null && cmbLanguage.getValue().contains("mr")) {
-                lang = "mr";
+        // Validate commission settings BEFORE saving shop settings so partial saves cannot happen
+        final java.math.BigDecimal defaultPct;
+        final java.util.List<java.math.BigDecimal> availableList = new java.util.ArrayList<>();
+        try {
+            if (txtDefaultCommissionPct != null) {
+                String defRaw = txtDefaultCommissionPct.getText() != null
+                        ? txtDefaultCommissionPct.getText().replace("%", "").trim() : "";
+                if (defRaw.isBlank()) {
+                    showError("Default Commission (%) cannot be empty.");
+                    txtDefaultCommissionPct.requestFocus();
+                    return;
+                }
+                defaultPct = new java.math.BigDecimal(defRaw);
+                if (defaultPct.compareTo(java.math.BigDecimal.ZERO) < 0 || defaultPct.compareTo(new java.math.BigDecimal("100")) > 0) {
+                    showError("Default Commission (%) must be between 0 and 100.");
+                    txtDefaultCommissionPct.requestFocus();
+                    return;
+                }
+            } else {
+                defaultPct = new java.math.BigDecimal("2.00");
             }
 
-            Long settingId = (currentSettings != null) ? currentSettings.getSettingId() : null;
-            ShopSettings toSave = new ShopSettings(settingId, shopName, ownerName, shopNumber, address, mobile, billPrefix, lang);
-
-            ShopSettings saved = shopSettingsService.updateShopSettings(toSave);
-            currentSettings = saved;
-
-            showSuccess("Shop settings saved successfully! These details will appear on all future bills and receipts.");
-            LOGGER.info("Shop settings saved successfully.");
-
-        } catch (AppException e) {
-            LOGGER.warning("Settings validation error: " + e.getMessage());
-            showError(e.getMessage());
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Unexpected error saving shop settings: " + e.getMessage(), e);
-            showError("An unexpected error occurred while saving settings.");
+            if (txtAvailableCommissionPcts != null) {
+                String availRaw = txtAvailableCommissionPcts.getText() != null ? txtAvailableCommissionPcts.getText().trim() : "";
+                if (availRaw.isBlank()) {
+                    showError("Available Commission Options cannot be blank (e.g. 1, 1.5, 2, 2.5, 3, 4, 5).");
+                    txtAvailableCommissionPcts.requestFocus();
+                    return;
+                }
+                for (String tok : availRaw.split("[,;\\s]+")) {
+                    String clean = tok.trim().replace("%", "");
+                    if (!clean.isEmpty()) {
+                        java.math.BigDecimal pct = new java.math.BigDecimal(clean);
+                        if (pct.compareTo(java.math.BigDecimal.ZERO) < 0 || pct.compareTo(new java.math.BigDecimal("100")) > 0) {
+                            showError("Commission preset '" + clean + "%' must be between 0 and 100.");
+                            txtAvailableCommissionPcts.requestFocus();
+                            return;
+                        }
+                        availableList.add(pct);
+                    }
+                }
+                if (availableList.isEmpty()) {
+                    showError("Please enter at least one valid numeric commission percentage.");
+                    txtAvailableCommissionPcts.requestFocus();
+                    return;
+                }
+            }
+        } catch (NumberFormatException nfe) {
+            showError("Please enter valid numeric percentages (e.g., 2.0 and presets 1, 1.5, 2, 2.5, 3, 4, 5).");
+            return;
         }
+
+        Long settingId = (currentSettings != null) ? currentSettings.getSettingId() : null;
+        ShopSettings toSave = new ShopSettings(settingId, shopName, ownerName, shopNumber, address, mobile, billPrefix, lang);
+
+        if (btnSaveSettings != null) btnSaveSettings.setDisable(true);
+        if (btnResetChanges != null) btnResetChanges.setDisable(true);
+
+        javafx.concurrent.Task<ShopSettings> saveTask = new javafx.concurrent.Task<>() {
+            @Override
+            protected ShopSettings call() {
+                ShopSettings saved = shopSettingsService.updateShopSettings(toSave);
+                if (txtDefaultCommissionPct != null) {
+                    commissionConfigService.saveCommissionSettings(defaultPct, availableList);
+                }
+                return saved;
+            }
+        };
+
+        saveTask.setOnSucceeded(e -> {
+            if (btnSaveSettings != null) btnSaveSettings.setDisable(false);
+            if (btnResetChanges != null) btnResetChanges.setDisable(false);
+            currentSettings = saveTask.getValue();
+            NavigationManager.getInstance().refreshHeaderProfile();
+            showSuccess("Shop settings and commission configuration saved successfully!");
+            LOGGER.info("Shop settings saved successfully.");
+        });
+
+        saveTask.setOnFailed(e -> {
+            if (btnSaveSettings != null) btnSaveSettings.setDisable(false);
+            if (btnResetChanges != null) btnResetChanges.setDisable(false);
+            Throwable ex = saveTask.getException();
+            LOGGER.log(Level.WARNING, "Failed saving shop settings", ex);
+            showError(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(ex, "saving shop settings"));
+        });
+
+        Thread t = new Thread(saveTask, "save-shop-settings");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML

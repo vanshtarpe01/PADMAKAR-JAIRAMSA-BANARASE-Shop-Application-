@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.*;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -435,6 +434,13 @@ public class CustomerPaymentDAOImpl implements CustomerPaymentDAO {
         if (createdAt != null) {
             payment.setCreatedAt(createdAt.toLocalDateTime());
         }
+
+        try {
+            BigDecimal totalAlloc = rs.getBigDecimal("total_allocated");
+            if (totalAlloc != null) {
+                payment.setTotalAllocatedSummary(totalAlloc);
+            }
+        } catch (SQLException ignored) {}
 
         return payment;
     }

@@ -55,6 +55,13 @@ class DatabaseInitializerTest {
                 .filter(s -> s.toUpperCase().startsWith("INSERT INTO"))
                 .count();
         assertEquals(4, insertCount, "Must contain 4 INSERT batches (app_users, shop_settings, expense_categories, commodities)");
+
+        // Seed script must never overwrite existing passwords, shop settings, or Marathi translations on restart
+        String joined = String.join("\n", statements);
+        assertFalse(joined.contains("VALUES(`password_hash`)"), "Seed script must not overwrite app_users.password_hash");
+        assertFalse(joined.contains("VALUES(`shop_name`)"), "Seed script must not overwrite shop_settings.shop_name");
+        assertFalse(joined.contains("VALUES(`owner_name`)"), "Seed script must not overwrite shop_settings.owner_name");
+        assertFalse(joined.contains("VALUES(`marathi_name`)"), "Seed script must not overwrite custom Marathi names");
     }
 
     @Test

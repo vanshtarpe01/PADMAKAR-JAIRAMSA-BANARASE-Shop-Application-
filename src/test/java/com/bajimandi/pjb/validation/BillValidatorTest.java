@@ -3,6 +3,7 @@ package com.bajimandi.pjb.validation;
 import com.bajimandi.pjb.model.BillExpense;
 import com.bajimandi.pjb.model.BillItem;
 import com.bajimandi.pjb.model.FarmerBill;
+import com.bajimandi.pjb.model.RateUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +59,23 @@ class BillValidatorTest {
 
         ValidationResult res = BillValidator.validateDraft(bill);
         assertTrue(res.isValid());
+    }
+
+    @Test
+    @DisplayName("validateDraft fails when deductions exceed gross produce value")
+    void testValidateDraftExpensesExceedGross() {
+        FarmerBill bill = new FarmerBill();
+        bill.setFarmerId(10L);
+        bill.setBillDate(LocalDate.now());
+        bill.setItems(List.of(new BillItem(1L, 10, new BigDecimal("10.000"), new BigDecimal("40.00"))));
+        bill.setExpenses(List.of(
+                new BillExpense(1L, new BigDecimal("20.00"), "Hamali"),
+                new BillExpense(2L, new BigDecimal("25.00"), "Rent")
+        ));
+
+        ValidationResult res = BillValidator.validateDraft(bill);
+        assertFalse(res.isValid());
+        assertTrue(res.getAllErrorsJoined().toLowerCase().contains("negative"));
     }
 
     @Test
@@ -125,5 +143,27 @@ class BillValidatorTest {
 
         ValidationResult res = BillValidator.validateForFinalization(bill);
         assertTrue(res.isValid());
+    }
+
+    @Test
+    @DisplayName("validateForFinalization allows Per Bag items with bagCount > 0 and rejects bagCount == 0")
+    void testPerBagValidationRules() {
+        FarmerBill validCrateBill = new FarmerBill();
+        validCrateBill.setFarmerId(10L);
+        validCrateBill.setBillDate(LocalDate.now());
+        BillItem crateItem = new BillItem();
+        crateItem.setCommodityId(1L);
+        crateItem.setRateUnit(RateUnit.PER_BAG);
+        crateItem.setBagCount(10);
+        crateItem.setNetWeightKg(BigDecimal.ZERO);
+        crateItem.setRatePer10kg(new BigDecimal("150.00"));
+        validCrateBill.setItems(List.of(crateItem));
+
+        assertTrue(BillValidator.validateForFinalization(validCrateBill).isValid());
+
+        crateItem.setBagCount(0);
+        ValidationResult zeroBagsResult = BillValidator.validateForFinalization(validCrateBill);
+        assertFalse(zeroBagsResult.isValid());
+        assertTrue(zeroBagsResult.getAllErrorsJoined().toLowerCase().contains("bags"));
     }
 }

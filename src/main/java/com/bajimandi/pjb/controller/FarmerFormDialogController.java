@@ -2,7 +2,6 @@ package com.bajimandi.pjb.controller;
 
 import com.bajimandi.pjb.model.Farmer;
 import com.bajimandi.pjb.service.FarmerService;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -67,7 +66,7 @@ public class FarmerFormDialogController {
         this.isEditMode = (farmer != null && farmer.getId() != null);
 
         if (isEditMode) {
-            lblDialogTitle.setText("Edit Farmer Details / शेतकरी माहिती संपादन");
+            lblDialogTitle.setText("Edit Farmer Details");
             lblDialogSubtitle.setText("Update contact, village, and status for " + farmer.getName());
             btnSave.setText("Update Farmer");
 
@@ -78,7 +77,7 @@ public class FarmerFormDialogController {
             txtNotes.setText(farmer.getNotes());
             cmbStatus.setValue(farmer.getStatus() != null ? farmer.getStatus() : "ACTIVE");
         } else {
-            lblDialogTitle.setText("Register New Farmer / नवीन शेतकरी नोंदणी");
+            lblDialogTitle.setText("Register New Farmer");
             lblDialogSubtitle.setText("Fill in farmer contact and village details");
             btnSave.setText("Save Farmer");
             cmbStatus.setValue("ACTIVE");

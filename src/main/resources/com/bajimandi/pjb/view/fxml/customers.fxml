@@ -39,8 +39,8 @@
                     styleClass="btn, btn-secondary" prefHeight="36.0"/>
 
             <!-- Add Customer Button -->
-            <Button fx:id="btnAddCustomer" text="+ Add Customer (नवीन ग्राहक)" onAction="#handleNewCustomer"
-                    styleClass="btn, btn-success" prefHeight="36.0"/>
+            <Button fx:id="btnAddCustomer" text="+ Add Customer" onAction="#handleNewCustomer"
+                    styleClass="btn, btn-success" prefHeight="38.0"/>
         </HBox>
 
         <!-- Row 2: Balance Filter & Sort -->
@@ -86,8 +86,8 @@
               style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #fecaca; -fx-border-radius: 6px; -fx-border-width: 1px;">
             <Label text="💰" style="-fx-font-size: 18px;"/>
             <VBox spacing="1.0">
-                <Label text="TOTAL RECEIVABLE (येणे बाकी)" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #991b1b;"/>
-                <Label fx:id="lblStatTotalReceivable" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #b91c1c;"/>
+                <Label text="TOTAL RECEIVABLE" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #991b1b;"/>
+                <Label fx:id="lblStatTotalReceivable" text="₹ 0.00" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #b91c1c;"/>
             </VBox>
         </HBox>
 
@@ -96,8 +96,8 @@
               style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #a7f3d0; -fx-border-radius: 6px; -fx-border-width: 1px;">
             <Label text="💳" style="-fx-font-size: 18px;"/>
             <VBox spacing="1.0">
-                <Label text="CUSTOMER ADVANCES (अनामत)" style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #065f46;"/>
-                <Label fx:id="lblStatTotalAdvance" text="₹ 0.00" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #059669;"/>
+                <Label text="CUSTOMER ADVANCES" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #065f46;"/>
+                <Label fx:id="lblStatTotalAdvance" text="₹ 0.00" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #059669;"/>
             </VBox>
         </HBox>
     </HBox>
@@ -109,12 +109,12 @@
         <TableView fx:id="tblCustomers" VBox.vgrow="ALWAYS">
             <placeholder>
                 <Label fx:id="lblTablePlaceholder" text="No customer records found"
-                       style="-fx-text-fill: #64748b; -fx-font-size: 13px;"/>
+                       style="-fx-text-fill: #64748b; -fx-font-size: 14px;"/>
             </placeholder>
             <columns>
                 <TableColumn fx:id="colCustomerCode" text="ID" prefWidth="75.0"
                              style="-fx-alignment: CENTER;"/>
-                <TableColumn fx:id="colName" text="Customer Name / ग्राहक नाव" prefWidth="180.0"/>
+                <TableColumn fx:id="colName" text="Customer Name" prefWidth="180.0"/>
                 <TableColumn fx:id="colMobile" text="Mobile" prefWidth="110.0"/>
                 <TableColumn fx:id="colBusiness" text="Business / Firm" prefWidth="140.0"/>
                 <TableColumn fx:id="colVillage" text="Village / Location" prefWidth="110.0"/>

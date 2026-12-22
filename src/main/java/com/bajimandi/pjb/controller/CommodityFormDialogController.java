@@ -63,8 +63,8 @@ public class CommodityFormDialogController {
         this.isEditMode = (commodity != null && commodity.getId() != null);
 
         if (isEditMode) {
-            lblDialogTitle.setText("Edit Commodity / माल प्रकार संपादन");
-            lblDialogSubtitle.setText("Update name, unit, Marathi translation, and status");
+            lblDialogTitle.setText("Edit Commodity");
+            lblDialogSubtitle.setText("Update English name, Marathi name, unit, and status");
             btnSave.setText("Update Commodity");
 
             txtCommodityName.setText(commodity.getName());
@@ -73,8 +73,8 @@ public class CommodityFormDialogController {
             txtDescription.setText(commodity.getDescription());
             cmbStatus.setValue(commodity.getStatus() != null ? commodity.getStatus() : "ACTIVE");
         } else {
-            lblDialogTitle.setText("Add New Commodity / नवीन माल प्रकार");
-            lblDialogSubtitle.setText("Enter agricultural produce details, Marathi name, and standard unit");
+            lblDialogTitle.setText("New Commodity");
+            lblDialogSubtitle.setText("Enter English name, Marathi name, and unit of measure");
             btnSave.setText("Save Commodity");
             cmbUnit.setValue("KG");
             cmbStatus.setValue("ACTIVE");

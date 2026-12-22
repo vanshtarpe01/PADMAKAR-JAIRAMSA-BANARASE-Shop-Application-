@@ -2,6 +2,7 @@ package com.bajimandi.pjb.validation;
 
 import com.bajimandi.pjb.model.CustomerSale;
 import com.bajimandi.pjb.model.CustomerSaleItem;
+import com.bajimandi.pjb.model.RateUnit;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -58,12 +59,30 @@ public final class CustomerSaleValidator {
                     errors.add("Row " + rowNum + ": Commodity must be selected.");
                 }
 
-                if (item.getQuantityKg() == null || item.getQuantityKg().compareTo(BigDecimal.ZERO) <= 0) {
-                    errors.add("Row " + rowNum + ": Quantity in KG must be greater than zero.");
+                if (item.getRateUnitEnum() == RateUnit.PER_BAG) {
+                    if (item.getBagCount() <= 0) {
+                        errors.add("Row " + rowNum + ": Bags / Crates count must be greater than zero for Per Bag/Crate pricing.");
+                    }
+                    if (item.getQuantityKg() != null && item.getQuantityKg().compareTo(BigDecimal.ZERO) < 0) {
+                        errors.add("Row " + rowNum + ": Quantity in KG cannot be negative.");
+                    }
+                } else {
+                    if (item.getQuantityKg() == null || item.getQuantityKg().compareTo(BigDecimal.ZERO) <= 0) {
+                        errors.add("Row " + rowNum + ": Quantity in KG must be greater than zero.");
+                    }
+                }
+
+                if (item.getBagCount() < 0) {
+                    errors.add("Row " + rowNum + ": Bag count cannot be negative.");
                 }
 
                 if (item.getRatePer10Kg() == null || item.getRatePer10Kg().compareTo(BigDecimal.ZERO) < 0) {
-                    errors.add("Row " + rowNum + ": Rate per 10 KG cannot be negative.");
+                    String unitText = switch (item.getRateUnitEnum()) {
+                        case PER_BAG -> "Rate per Bag/Crate";
+                        case PER_KG -> "Rate per 1 KG";
+                        default -> "Rate per 10 KG";
+                    };
+                    errors.add("Row " + rowNum + ": " + unitText + " cannot be negative.");
                 }
             }
         }

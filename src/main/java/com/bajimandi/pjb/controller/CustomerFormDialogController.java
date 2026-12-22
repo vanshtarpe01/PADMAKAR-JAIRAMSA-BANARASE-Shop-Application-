@@ -4,7 +4,6 @@ import com.bajimandi.pjb.model.Customer;
 import com.bajimandi.pjb.service.CustomerService;
 import com.bajimandi.pjb.validation.CustomerValidator;
 import com.bajimandi.pjb.validation.ValidationResult;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -81,20 +80,25 @@ public class CustomerFormDialogController {
             }
         });
 
-        // Duplicate checking on Name or Mobile changes
-        txtName.textProperty().addListener((obs, oldV, newV) -> checkDuplicatesDebounced());
-        txtMobile.textProperty().addListener((obs, oldV, newV) -> checkDuplicatesDebounced());
+        // Duplicate checking on Name or Mobile changes (debounced + guarded)
+        dupCheckDebounce = new javafx.animation.PauseTransition(javafx.util.Duration.millis(280));
+        dupCheckDebounce.setOnFinished(e -> runDuplicateCheckAsync());
+        txtName.textProperty().addListener((obs, oldV, newV) -> dupCheckDebounce.playFromStart());
+        txtMobile.textProperty().addListener((obs, oldV, newV) -> dupCheckDebounce.playFromStart());
     }
+
+    private javafx.animation.PauseTransition dupCheckDebounce;
+    private final java.util.concurrent.atomic.AtomicLong dupCheckSeq = new java.util.concurrent.atomic.AtomicLong(0);
 
     public void setCustomer(Customer customer) {
         this.currentCustomer = customer;
         this.isEditMode = (customer != null && customer.getId() != null);
 
         if (isEditMode) {
-            lblDialogTitle.setText("Edit Customer Profile / ग्राहक माहिती बदला");
+            lblDialogTitle.setText("Edit Customer Profile");
             lblDialogSubtitle.setText("Update contact info, credit limits, or correct opening balance for " + customer.getName());
             lblCustomerCodeBadge.setText(customer.getCustomerCode());
-            btnSave.setText("Update Customer (माहिती जतन करा)");
+            btnSave.setText("Update Customer");
 
             txtName.setText(customer.getName());
             txtMobile.setText(customer.getMobile() != null ? customer.getMobile() : "");
@@ -115,13 +119,13 @@ public class CustomerFormDialogController {
             cmbStatus.setValue(customer.getStatus());
 
             txtOpeningBalance.setText(customer.getOpeningBalance() != null ? customer.getOpeningBalance().toPlainString() : "0.00");
-            dpOpeningBalanceDate.setValue(customer.getOpeningBalanceDate() != null ? customer.getOpeningBalanceDate() : LocalDate.now());
+            dpOpeningBalanceDate.setValue(customer.getOpeningBalanceDate());
 
         } else {
-            lblDialogTitle.setText("Register New Customer / नवीन ग्राहक नोंदणी");
+            lblDialogTitle.setText("Register New Customer");
             lblDialogSubtitle.setText("Create wholesale buyer profiles, configure credit limits, and set opening balances");
             lblCustomerCodeBadge.setText("C----");
-            btnSave.setText("Save Customer (ग्राहक जतन करा)");
+            btnSave.setText("Save Customer");
             chkNoCreditLimit.setSelected(true);
             txtCreditLimit.setDisable(true);
         }
@@ -131,7 +135,7 @@ public class CustomerFormDialogController {
         this.onSaveSuccess = callback;
     }
 
-    private void checkDuplicatesDebounced() {
+    private void runDuplicateCheckAsync() {
         String name = txtName.getText();
         String mobile = txtMobile.getText();
 
@@ -140,15 +144,18 @@ public class CustomerFormDialogController {
             return;
         }
 
+        final long seq = dupCheckSeq.incrementAndGet();
+        final String normMobile = (mobile != null && !mobile.isBlank()) ? mobile.replaceAll("[\\s-]", "").trim() : mobile;
         Long excludeId = (currentCustomer != null) ? currentCustomer.getId() : null;
         Task<List<Customer>> task = new Task<>() {
             @Override
             protected List<Customer> call() throws Exception {
-                return customerService.findDuplicates(name, mobile, excludeId);
+                return customerService.findDuplicates(name, normMobile, excludeId);
             }
         };
 
         task.setOnSucceeded(e -> {
+            if (dupCheckSeq.get() != seq) return;
             List<Customer> duplicates = task.getValue();
             if (duplicates != null && !duplicates.isEmpty()) {
                 Customer first = duplicates.get(0);
@@ -160,42 +167,57 @@ public class CustomerFormDialogController {
                 hideDuplicateWarning();
             }
         });
+        task.setOnFailed(e -> LOGGER.log(Level.FINE, "Duplicate check skipped: " + task.getException().getMessage()));
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "customer-dup-check");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
     private void handleSave() {
         hideError();
 
-        // 1. Validate and assemble customer
-        Customer customer = (isEditMode) ? currentCustomer : new Customer();
+        // 1. Validate and assemble on a working copy so cancelled edits do not corrupt table rows
+        Customer workingCopy = new Customer();
+        if (isEditMode && currentCustomer != null) {
+            workingCopy.setId(currentCustomer.getId());
+            workingCopy.setCustomerCode(currentCustomer.getCustomerCode());
+            workingCopy.setCreatedAt(currentCustomer.getCreatedAt());
+        }
 
         String name = txtName.getText() != null ? txtName.getText().trim() : "";
-        String mobile = txtMobile.getText() != null && !txtMobile.getText().isBlank() ? txtMobile.getText().trim() : null;
+        String rawMobile = txtMobile.getText() != null && !txtMobile.getText().isBlank()
+                ? txtMobile.getText().replaceAll("[\\s-]", "").trim() : null;
         String businessName = txtBusinessName.getText() != null && !txtBusinessName.getText().isBlank() ? txtBusinessName.getText().trim() : null;
         String village = txtVillage.getText() != null && !txtVillage.getText().isBlank() ? txtVillage.getText().trim() : null;
         String address = txtAddress.getText() != null && !txtAddress.getText().isBlank() ? txtAddress.getText().trim() : null;
 
-        customer.setName(name);
-        customer.setMobile(mobile);
-        customer.setBusinessName(businessName);
-        customer.setVillage(village);
-        customer.setAddress(address);
-        customer.setStatus(cmbStatus.getValue());
+        workingCopy.setName(name);
+        workingCopy.setMobile(rawMobile);
+        workingCopy.setBusinessName(businessName);
+        workingCopy.setVillage(village);
+        workingCopy.setAddress(address);
+        workingCopy.setStatus(cmbStatus.getValue());
 
         // Credit Limit
-        if (chkNoCreditLimit.isSelected() || txtCreditLimit.getText() == null || txtCreditLimit.getText().isBlank()) {
-            customer.setCreditLimit(null); // No configured limit
+        if (chkNoCreditLimit.isSelected()) {
+            workingCopy.setCreditLimit(null);
         } else {
+            String limitRaw = txtCreditLimit.getText() != null ? txtCreditLimit.getText().trim().replace(",", "") : "";
+            if (limitRaw.isBlank()) {
+                showError("Please enter a credit limit amount or check 'No Limit / Unlimited'.");
+                txtCreditLimit.requestFocus();
+                return;
+            }
             try {
-                BigDecimal limit = new BigDecimal(txtCreditLimit.getText().trim().replace(",", ""));
+                BigDecimal limit = new BigDecimal(limitRaw);
                 if (limit.compareTo(BigDecimal.ZERO) < 0) {
                     showError("Credit limit cannot be negative.");
                     txtCreditLimit.requestFocus();
                     return;
                 }
-                customer.setCreditLimit(limit.setScale(2, RoundingMode.HALF_UP));
+                workingCopy.setCreditLimit(limit.setScale(2, RoundingMode.HALF_UP));
             } catch (NumberFormatException e) {
                 showError("Please enter a valid monetary amount for credit limit.");
                 txtCreditLimit.requestFocus();
@@ -220,11 +242,11 @@ public class CustomerFormDialogController {
                 return;
             }
         }
-        customer.setOpeningBalance(openingBal.setScale(2, RoundingMode.HALF_UP));
-        customer.setOpeningBalanceDate(dpOpeningBalanceDate.getValue());
+        workingCopy.setOpeningBalance(openingBal.setScale(2, RoundingMode.HALF_UP));
+        workingCopy.setOpeningBalanceDate(dpOpeningBalanceDate.getValue());
 
         // 2. Validate using CustomerValidator
-        ValidationResult valResult = CustomerValidator.validate(customer);
+        ValidationResult valResult = CustomerValidator.validate(workingCopy);
         if (!valResult.isValid()) {
             showError(valResult.getAllErrorsJoined());
             return;
@@ -237,10 +259,10 @@ public class CustomerFormDialogController {
             @Override
             protected Customer call() throws Exception {
                 if (isEditMode) {
-                    customerService.updateCustomer(customer);
-                    return customer;
+                    customerService.updateCustomer(workingCopy);
+                    return workingCopy;
                 } else {
-                    return customerService.registerCustomer(customer);
+                    return customerService.registerCustomer(workingCopy);
                 }
             }
         };
@@ -264,10 +286,12 @@ public class CustomerFormDialogController {
             btnSave.setDisable(false);
             Throwable ex = saveTask.getException();
             LOGGER.log(Level.SEVERE, "Failed saving customer: " + ex.getMessage(), ex);
-            showError("Unable to save customer: " + ex.getMessage());
+            showError(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(ex, "saving customer details"));
         });
 
-        new Thread(saveTask).start();
+        Thread t = new Thread(saveTask, "save-customer");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML

@@ -19,8 +19,8 @@
         <VBox spacing="3.0" HBox.hgrow="ALWAYS">
             <HBox alignment="CENTER_LEFT" spacing="8.0">
                 <Label text="💰" style="-fx-font-size: 20px;"/>
-                <Label text="Customer Payment Details / देयक तपशील (अंतर्गत)"
-                       style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                <Label text="Customer Payment Details (Internal)"
+                       style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
             </HBox>
             <Label text="Internal mandi accounting record of money received from customer"
                    style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
@@ -34,15 +34,15 @@
     <!-- Reversal Alert Banner (Visible only if reversed) -->
     <VBox fx:id="bannerReversal" managed="false" visible="false" spacing="4.0"
           style="-fx-background-color: #fef2f2; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 10px 14px;">
-        <Label text="⚠ THIS PAYMENT HAS BEEN REVERSED / हे पेमेंट रद्द करण्यात आले आहे"
-               style="-fx-text-fill: #b91c1c; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+        <Label text="THIS PAYMENT HAS BEEN REVERSED"
+               style="-fx-text-fill: #b91c1c; -fx-font-size: 14px; -fx-font-weight: bold;"/>
         <Label fx:id="lblReversalDetails" text="Reversal details" wrapText="true"
-               style="-fx-text-fill: #7f1d1d; -fx-font-size: 11px;"/>
+               style="-fx-text-fill: #7f1d1d; -fx-font-size: 13px;"/>
     </VBox>
 
     <!-- 1. Payment Summary Card -->
     <VBox spacing="12.0" styleClass="card">
-        <Label text="1. Payment Summary / देयक तपशील" styleClass="card-title"/>
+        <Label text="1. Payment Summary" styleClass="card-title"/>
 
         <GridPane hgap="16.0" vgap="10.0">
             <columnConstraints>
@@ -73,12 +73,12 @@
                    style="-fx-font-size: 13px; -fx-text-fill: #1e293b;"/>
 
             <!-- Row 2: Customer & Notes Labels -->
-            <Label text="Customer (ग्राहक):" GridPane.rowIndex="2" GridPane.columnIndex="0"
-                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+            <Label text="Customer:" GridPane.rowIndex="2" GridPane.columnIndex="0"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 13px;"/>
             <Label text="Firm &amp; Village:" GridPane.rowIndex="2" GridPane.columnIndex="1"
-                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
-            <Label text="Internal Notes / शेरा:" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.columnSpan="2"
-                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 13px;"/>
+            <Label text="Internal Notes:" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.columnSpan="2"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 13px;"/>
 
             <!-- Row 3: Customer & Notes Values -->
             <Label fx:id="lblCustomerName" text="-" GridPane.rowIndex="3" GridPane.columnIndex="0"
@@ -123,7 +123,7 @@
     <!-- 3. Invoices Allocation Table -->
     <VBox spacing="8.0" VBox.vgrow="ALWAYS" styleClass="card">
         <HBox alignment="CENTER_LEFT">
-            <Label text="2. Allocated Sale Invoices / वाटप केलेली बिले" styleClass="card-title"/>
+            <Label text="2. Allocated Sale Invoices" styleClass="card-title"/>
             <Pane HBox.hgrow="ALWAYS"/>
             <Label fx:id="lblAllocationsSummary" text="0 Invoices allocated"
                    style="-fx-font-size: 11px; -fx-text-fill: #64748b; -fx-font-weight: bold;"/>
@@ -152,8 +152,8 @@
 
     <!-- Footer Action Bar -->
     <HBox spacing="12.0" alignment="CENTER_RIGHT" style="-fx-padding: 8px 0;">
-        <Button fx:id="btnReversePayment" text="⚠ Reverse Payment (देयक उलट करा)" onAction="#handleReversePayment"
-                style="-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-font-weight: bold; -fx-cursor: hand; -fx-pref-height: 36px; -fx-padding: 0 16px;"/>
+        <Button fx:id="btnReversePayment" text="Reverse Payment" onAction="#handleReversePayment"
+                style="-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-font-weight: bold; -fx-cursor: hand; -fx-pref-height: 40px; -fx-padding: 0 18px;"/>
 
         <Pane HBox.hgrow="ALWAYS"/>
 

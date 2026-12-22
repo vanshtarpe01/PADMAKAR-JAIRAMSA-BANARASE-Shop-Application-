@@ -7,16 +7,14 @@ import com.bajimandi.pjb.model.ShopSettings;
 import com.bajimandi.pjb.service.FarmerLedgerService;
 import com.bajimandi.pjb.service.FarmerService;
 import com.bajimandi.pjb.service.ShopSettingsService;
-import com.bajimandi.pjb.util.CurrencyFormatter;
 import com.bajimandi.pjb.util.DateTimeUtil;
-import javafx.application.Platform;
+import com.bajimandi.pjb.util.SearchableComboBoxSupport;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -72,6 +70,8 @@ public class FarmerLedgerController {
     private final ObservableList<Farmer> farmersList = FXCollections.observableArrayList();
     private final ObservableList<FarmerLedgerEntry> ledgerEntriesList = FXCollections.observableArrayList();
     private FarmerLedgerStatement currentStatement;
+    private Long pendingFarmerId;
+    private final java.util.concurrent.atomic.AtomicLong ledgerLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
 
     @FXML
     public void initialize() {
@@ -92,19 +92,25 @@ public class FarmerLedgerController {
         cmbTransactionType.setValue("All Transactions");
         cmbTransactionType.setOnAction(e -> applyTransactionTypeFilter());
 
-        // Farmer String Converter
-        cmbFarmer.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Farmer f) {
-                if (f == null) return "";
-                String village = (f.getVillage() != null && !f.getVillage().isBlank()) ? " (" + f.getVillage() + ")" : "";
-                return f.getFullName() + village;
-            }
+        // Searchable Farmer ComboBox
+        SearchableComboBoxSupport.install(
+                cmbFarmer,
+                farmersList,
+                f -> {
+                    String village = (f.getVillage() != null && !f.getVillage().isBlank()) ? " (" + f.getVillage() + ")" : "";
+                    return f.getFullName() + village;
+                },
+                f -> String.join(" ",
+                        f.getFullName() != null ? f.getFullName() : "",
+                        f.getVillage() != null ? f.getVillage() : "",
+                        f.getMobile() != null ? f.getMobile() : "")
+        );
 
-            @Override
-            public Farmer fromString(String string) {
-                return null;
-            }
+        dpFromDate.valueProperty().addListener((obs, oldV, newV) -> {
+            if (cmbFarmer.getValue() != null) handleLoadLedger();
+        });
+        dpToDate.valueProperty().addListener((obs, oldV, newV) -> {
+            if (cmbFarmer.getValue() != null) handleLoadLedger();
         });
 
         cmbFarmer.valueProperty().addListener((obs, oldV, newV) -> {
@@ -218,7 +224,14 @@ public class FarmerLedgerController {
         tblLedger.setItems(ledgerEntriesList);
     }
 
+    public void refreshOnShow() {
+        loadFarmersAsync();
+    }
+
     private void loadFarmersAsync() {
+        Farmer prev = cmbFarmer.getValue();
+        Long desiredId = pendingFarmerId != null ? pendingFarmerId : (prev != null ? prev.getId() : null);
+
         Task<List<Farmer>> task = new Task<>() {
             @Override
             protected List<Farmer> call() throws Exception {
@@ -227,12 +240,29 @@ public class FarmerLedgerController {
         };
 
         task.setOnSucceeded(e -> {
-            farmersList.setAll(task.getValue());
-            cmbFarmer.setItems(farmersList);
+            List<Farmer> loaded = new ArrayList<>(task.getValue() != null ? task.getValue() : List.of());
+            farmersList.setAll(loaded);
+            if (desiredId != null) {
+                Farmer match = farmersList.stream()
+                        .filter(f -> desiredId.equals(f.getId()))
+                        .findFirst().orElse(null);
+                if (match != null) {
+                    pendingFarmerId = null;
+                    if (!java.util.Objects.equals(cmbFarmer.getValue(), match)) {
+                        cmbFarmer.setValue(match);
+                    } else {
+                        handleLoadLedger();
+                    }
+                } else {
+                    loadFarmerLedger(desiredId);
+                }
+            }
         });
 
         task.setOnFailed(e -> LOGGER.log(Level.WARNING, "Failed to load farmers: " + task.getException().getMessage()));
-        new Thread(task).start();
+        Thread t = new Thread(task, "farmer-ledger-farmers");
+        t.setDaemon(true);
+        t.start();
     }
 
     /**
@@ -242,16 +272,16 @@ public class FarmerLedgerController {
      */
     public void loadFarmerLedger(Long farmerId) {
         if (farmerId == null) return;
+        this.pendingFarmerId = farmerId;
 
-        // If farmers are already loaded, find and select
-        for (Farmer f : cmbFarmer.getItems()) {
+        for (Farmer f : farmersList) {
             if (farmerId.equals(f.getId())) {
+                this.pendingFarmerId = null;
                 cmbFarmer.setValue(f);
                 return;
             }
         }
 
-        // If not in list yet, load from service
         Task<Farmer> task = new Task<>() {
             @Override
             protected Farmer call() throws Exception {
@@ -262,14 +292,18 @@ public class FarmerLedgerController {
         task.setOnSucceeded(e -> {
             Farmer f = task.getValue();
             if (f != null) {
-                if (!cmbFarmer.getItems().contains(f)) {
-                    cmbFarmer.getItems().add(f);
+                boolean present = farmersList.stream().anyMatch(existing -> farmerId.equals(existing.getId()));
+                if (!present) {
+                    farmersList.add(f);
                 }
+                pendingFarmerId = null;
                 cmbFarmer.setValue(f);
             }
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "farmer-ledger-select");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
@@ -280,9 +314,19 @@ public class FarmerLedgerController {
             return;
         }
 
-        Long farmerId = selectedFarmer.getId();
         LocalDate fromDate = dpFromDate.getValue();
         LocalDate toDate = dpToDate.getValue();
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Invalid Date Range");
+            alert.setHeaderText("From Date cannot be after To Date");
+            alert.setContentText("Please choose a valid From Date and To Date.");
+            alert.showAndWait();
+            return;
+        }
+
+        final long seq = ledgerLoadSeq.incrementAndGet();
+        Long farmerId = selectedFarmer.getId();
 
         lblTablePlaceholder.setText("Calculating ledger statement and running balances...");
 
@@ -294,16 +338,20 @@ public class FarmerLedgerController {
         };
 
         task.setOnSucceeded(e -> {
+            if (ledgerLoadSeq.get() != seq) return;
             currentStatement = task.getValue();
             displayStatement(currentStatement);
         });
 
         task.setOnFailed(e -> {
+            if (ledgerLoadSeq.get() != seq) return;
             LOGGER.log(Level.SEVERE, "Failed loading ledger statement: " + task.getException().getMessage(), task.getException());
-            lblTablePlaceholder.setText("Error loading statement: " + task.getException().getMessage());
+            lblTablePlaceholder.setText(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(task.getException(), "loading farmer ledger"));
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "farmer-ledger-load");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void displayStatement(FarmerLedgerStatement statement) {
@@ -368,7 +416,8 @@ public class FarmerLedgerController {
     @FXML
     private void handlePrintStatement() {
         Farmer selectedFarmer = cmbFarmer.getValue();
-        if (selectedFarmer == null || currentStatement == null) {
+        FarmerLedgerStatement snapshotStatement = currentStatement;
+        if (selectedFarmer == null || snapshotStatement == null) {
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("No Statement Loaded");
             alert.setHeaderText("Please Select a Farmer");
@@ -377,48 +426,61 @@ public class FarmerLedgerController {
             return;
         }
 
-        ShopSettings settings = shopSettingsService.getShopSettings();
+        Task<ShopSettings> settingsTask = new Task<>() {
+            @Override
+            protected ShopSettings call() {
+                return shopSettingsService.getShopSettings();
+            }
+        };
+        settingsTask.setOnSucceeded(ev -> showPrintableStatementDialog(selectedFarmer, snapshotStatement, settingsTask.getValue()));
+        settingsTask.setOnFailed(ev -> showPrintableStatementDialog(selectedFarmer, snapshotStatement, null));
+        Thread t = new Thread(settingsTask, "farmer-ledger-print-settings");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void showPrintableStatementDialog(Farmer selectedFarmer, FarmerLedgerStatement statement, ShopSettings settings) {
         String shopName = settings != null && settings.getShopName() != null ? settings.getShopName() : "PADMAKAR JAIRAMSA BANARASE";
         String ownerName = settings != null && settings.getOwnerName() != null ? settings.getOwnerName() : "Padmakar Jairamsa Banarase";
         String shopNumber = settings != null && settings.getShopNumber() != null ? settings.getShopNumber() : "Shop No. 12";
 
         StringBuilder sb = new StringBuilder();
-        sb.append("========================================================================\n");
-        sb.append(String.format("%38s\n", shopName.toUpperCase()));
-        sb.append(String.format("%45s\n", "Mandi Commission Agent / अडत व्यापारी"));
-        sb.append(String.format("%38s\n", shopNumber));
-        sb.append("========================================================================\n");
-        sb.append("FARMER ACCOUNT LEDGER STATEMENT / शेतकरी खातेवही उतारा\n");
-        sb.append("Farmer Name:  ").append(selectedFarmer.getFullName());
+        sb.append("================================================================================\n");
+        sb.append(String.format("%44s\n", shopName.toUpperCase()));
+        sb.append(String.format("%48s\n", "Mandi Commission Agent"));
+        sb.append(String.format("%42s\n", shopNumber));
+        sb.append("================================================================================\n");
+        sb.append("FARMER ACCOUNT LEDGER STATEMENT\n");
+        sb.append("Farmer Name:    ").append(selectedFarmer.getFullName());
         if (selectedFarmer.getVillage() != null) sb.append(" (").append(selectedFarmer.getVillage()).append(")");
         sb.append("\n");
-        sb.append("Mobile:       ").append(selectedFarmer.getMobile() != null ? selectedFarmer.getMobile() : "N/A").append("\n");
+        sb.append("Mobile:         ").append(selectedFarmer.getMobile() != null ? selectedFarmer.getMobile() : "N/A").append("\n");
         sb.append("Statement Date: ").append(DateTimeUtil.formatDate(LocalDate.now())).append("\n");
         if (dpFromDate.getValue() != null || dpToDate.getValue() != null) {
-            sb.append("Period:       ")
+            sb.append("Period:         ")
               .append(dpFromDate.getValue() != null ? DateTimeUtil.formatDate(dpFromDate.getValue()) : "All Prior")
               .append(" to ")
               .append(dpToDate.getValue() != null ? DateTimeUtil.formatDate(dpToDate.getValue()) : "Present")
               .append("\n");
         }
-        sb.append("------------------------------------------------------------------------\n");
-        sb.append(String.format("%-11s %-8s %-12s %-20s %-10s %-10s %s\n",
+        sb.append("--------------------------------------------------------------------------------\n");
+        sb.append(String.format("%-11s %-8s %-14s %-16s %-13s %-13s %s\n",
                 "Date", "Type", "Ref No", "Particulars", "Debit (+)", "Credit (-)", "Payable Balance"));
-        sb.append("------------------------------------------------------------------------\n");
+        sb.append("--------------------------------------------------------------------------------\n");
 
-        sb.append(String.format("%-11s %-8s %-12s %-20s %-10s %-10s %s\n",
-                "-", "OPENING", "-", "Opening Balance", "-", "-", currentStatement.getFormattedOpeningBalance()));
+        sb.append(String.format("%-11s %-8s %-14s %-16s %-13s %-13s %s\n",
+                "-", "OPENING", "-", "Opening Balance", "-", "-", statement.getFormattedOpeningBalance()));
 
-        for (FarmerLedgerEntry entry : ledgerEntriesList) {
+        for (FarmerLedgerEntry entry : statement.getEntries()) {
             String debit = (entry.getDebit() != null && entry.getDebit().compareTo(BigDecimal.ZERO) > 0)
                     ? entry.getFormattedDebit() : "-";
             String credit = (entry.getCredit() != null && entry.getCredit().compareTo(BigDecimal.ZERO) > 0)
                     ? entry.getFormattedCredit() : "-";
 
             String desc = entry.getDescription() != null ? entry.getDescription() : "-";
-            if (desc.length() > 20) desc = desc.substring(0, 18) + "..";
+            if (desc.length() > 16) desc = desc.substring(0, 14) + "..";
 
-            sb.append(String.format("%-11s %-8s %-12s %-20s %-10s %-10s %s\n",
+            sb.append(String.format("%-11s %-8s %-14s %-16s %-13s %-13s %s\n",
                     entry.getFormattedDate() != null ? entry.getFormattedDate() : "-",
                     entry.getTransactionType() != null ? entry.getTransactionType() : "-",
                     entry.getReferenceNumber() != null ? entry.getReferenceNumber() : "-",
@@ -428,16 +490,16 @@ public class FarmerLedgerController {
                     entry.getFormattedRunningBalance() != null ? entry.getFormattedRunningBalance() : "-"));
         }
 
-        sb.append("------------------------------------------------------------------------\n");
-        sb.append(String.format("Total Period Finalized Bills (Debit):          %s\n", currentStatement.getFormattedPeriodBills()));
-        sb.append(String.format("Total Period Allocated Payments (Credit):     %s\n", currentStatement.getFormattedPeriodPayments()));
-        sb.append(String.format("CLOSING OUTSTANDING PAYABLE (एकूण देणे शिल्लक): %s\n", currentStatement.getFormattedClosingBalance()));
-        sb.append(String.format("AVAILABLE FARMER ADVANCE (उपलब्ध अनामत):      %s\n", currentStatement.getFormattedFarmerAdvance()));
-        sb.append("========================================================================\n\n\n");
+        sb.append("--------------------------------------------------------------------------------\n");
+        sb.append(String.format("Total Period Finalized Bills (Debit):          %s\n", statement.getFormattedPeriodBills()));
+        sb.append(String.format("Total Period Allocated Payments (Credit):     %s\n", statement.getFormattedPeriodPayments()));
+        sb.append(String.format("CLOSING OUTSTANDING PAYABLE:                   %s\n", statement.getFormattedClosingBalance()));
+        sb.append(String.format("AVAILABLE FARMER ADVANCE:                      %s\n", statement.getFormattedFarmerAdvance()));
+        sb.append("================================================================================\n\n\n");
         sb.append("___________________________                  ___________________________\n");
         sb.append("     Farmer Signature                             Dalal Signature\n");
-        sb.append("     (शेतकरी स्वाक्षरी)                             (").append(ownerName).append(")\n");
-        sb.append("========================================================================\n");
+        sb.append("                                                  (").append(ownerName).append(")\n");
+        sb.append("================================================================================\n");
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Farmer Ledger Statement Preview");
@@ -447,7 +509,7 @@ public class FarmerLedgerController {
         textArea.setEditable(false);
         textArea.setWrapText(false);
         textArea.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px;");
-        textArea.setPrefWidth(660);
+        textArea.setPrefWidth(720);
         textArea.setPrefHeight(480);
 
         alert.getDialogPane().setContent(textArea);

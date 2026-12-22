@@ -1,99 +1,97 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
 <ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.bajimandi.pjb.controller.FarmerBillFormDialogController"
             fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
-            prefWidth="960.0" prefHeight="700.0"
+            prefWidth="1040.0" prefHeight="740.0"
             style="-fx-background-color: #f8fafc; -fx-background: #f8fafc;"
             stylesheets="@../css/main.css, @../css/components.css">
 
     <content>
-        <VBox spacing="16.0" style="-fx-padding: 22px; -fx-background-color: #f8fafc;">
+        <VBox spacing="18.0" style="-fx-padding: 24px; -fx-background-color: #f8fafc;">
 
             <!-- Header Section -->
             <HBox alignment="CENTER_LEFT" spacing="12.0">
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                    <HBox alignment="CENTER_LEFT" spacing="8.0">
-                        <Label text="📋" style="-fx-font-size: 20px;"/>
-                        <Label fx:id="lblDialogTitle" text="Farmer Mandi Bill (Patti) / शेतकरी पट्टी"
-                               style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
-                    </HBox>
+                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblDialogTitle" text="Farmer Mandi Bill"
+                           style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
                     <Label fx:id="lblDialogSubtitle"
-                           text="Record auction produce, commodity weight, auction bidding rates, and calculate net payable"
-                           style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                           text="Record auction produce weights, rates, commission percentage, and mandi deductions"
+                           style="-fx-font-size: 14px; -fx-text-fill: #475569;"/>
                 </VBox>
 
                 <!-- Status Badge -->
                 <Label fx:id="lblStatusBadge" text="DRAFT"
-                       style="-fx-background-color: #fef3c7; -fx-text-fill: #b45309; -fx-font-weight: bold; -fx-font-size: 12px; -fx-padding: 5px 14px; -fx-background-radius: 12px; -fx-border-color: #fde68a; -fx-border-radius: 12px;"/>
+                       style="-fx-background-color: #fef3c7; -fx-text-fill: #b45309; -fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 6px 16px; -fx-background-radius: 12px; -fx-border-color: #fde68a; -fx-border-radius: 12px;"/>
             </HBox>
 
             <!-- Error Banner -->
             <VBox fx:id="bannerError" managed="false" visible="false" spacing="4.0"
-                  style="-fx-background-color: #fef2f2; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 10px 14px;">
+                  style="-fx-background-color: #fef2f2; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 12px 16px;">
                 <Label fx:id="lblErrorMessage" text="Validation error" wrapText="true"
-                       style="-fx-text-fill: #b91c1c; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+                       style="-fx-text-fill: #b91c1c; -fx-font-size: 15px; -fx-font-weight: bold;"/>
             </VBox>
 
             <!-- Warning Banner -->
             <VBox fx:id="bannerWarning" managed="false" visible="false" spacing="4.0"
-                  style="-fx-background-color: #fffbeb; -fx-border-color: #fcd34d; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 10px 14px;">
+                  style="-fx-background-color: #fffbeb; -fx-border-color: #fcd34d; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 12px 16px;">
                 <Label fx:id="lblWarningMessage" text="Warning message" wrapText="true"
-                       style="-fx-text-fill: #b45309; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+                       style="-fx-text-fill: #b45309; -fx-font-size: 15px; -fx-font-weight: bold;"/>
             </VBox>
 
             <!-- 1. Bill Header Details Card -->
             <VBox spacing="12.0" styleClass="card">
-                <Label text="Bill &amp; Farmer Details / पट्टी व शेतकरी तपशील" styleClass="card-title"/>
+                <Label text="Bill &amp; Farmer Details" styleClass="card-title"/>
 
                 <GridPane hgap="16.0" vgap="12.0">
                     <columnConstraints>
-                        <ColumnConstraints minWidth="130.0" prefWidth="180.0"/>
                         <ColumnConstraints minWidth="150.0" prefWidth="200.0"/>
-                        <ColumnConstraints hgrow="ALWAYS" minWidth="260.0"/>
+                        <ColumnConstraints minWidth="160.0" prefWidth="200.0"/>
+                        <ColumnConstraints hgrow="ALWAYS" minWidth="280.0"/>
                     </columnConstraints>
 
                     <!-- Row 0: Labels -->
-                    <Label text="Bill Number / पावती क्र.:" GridPane.rowIndex="0" GridPane.columnIndex="0"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
-                    <Label text="Bill Date / दिनांक: *" GridPane.rowIndex="0" GridPane.columnIndex="1"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
-                    <Label text="Select Farmer / शेतकरी निवडा: *" GridPane.rowIndex="0" GridPane.columnIndex="2"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                    <Label text="Bill Number:" GridPane.rowIndex="0" GridPane.columnIndex="0"
+                           style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                    <Label text="Bill Date: *" GridPane.rowIndex="0" GridPane.columnIndex="1"
+                           style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                    <Label text="Select Farmer: *" GridPane.rowIndex="0" GridPane.columnIndex="2"
+                           style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
 
                     <!-- Row 1: Controls -->
-                    <TextField fx:id="txtBillNo" editable="false" promptText="Auto-generated (e.g. PJB-202611-0001)"
-                               style="-fx-background-color: #f1f5f9; -fx-font-family: monospace; -fx-font-weight: bold; -fx-font-size: 13px; -fx-pref-height: 36px;"
+                    <TextField fx:id="txtBillNo" editable="false" promptText="Auto-generated"
+                               style="-fx-background-color: #f1f5f9; -fx-font-family: monospace; -fx-font-weight: bold; -fx-font-size: 16px; -fx-pref-height: 40px;"
                                GridPane.rowIndex="1" GridPane.columnIndex="0"/>
 
-                    <DatePicker fx:id="dpBillDate" prefHeight="36.0" maxWidth="Infinity"
+                    <DatePicker fx:id="dpBillDate" prefHeight="40.0" maxWidth="Infinity"
+                                style="-fx-font-size: 15px;"
                                 GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-                    <ComboBox fx:id="cmbFarmer" prefHeight="36.0" maxWidth="Infinity"
-                              promptText="-- Search &amp; Select Active Farmer --"
+                    <ComboBox fx:id="cmbFarmer" prefHeight="40.0" maxWidth="Infinity"
+                              promptText="Type to search farmer name or village..."
+                              style="-fx-font-size: 15px;"
                               GridPane.rowIndex="1" GridPane.columnIndex="2"/>
 
                     <!-- Row 2: Farmer Info & Notes -->
-                    <Label text="Farmer Info:" GridPane.rowIndex="2" GridPane.columnIndex="0"
-                           style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
-                    <Label text="Remarks / Notes (वाहनाचा नंबर / टीप):" GridPane.rowIndex="2" GridPane.columnIndex="1"
+                    <Label text="Selected Farmer Info:" GridPane.rowIndex="2" GridPane.columnIndex="0"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 14px;"/>
+                    <Label text="Remarks / Vehicle Number:" GridPane.rowIndex="2" GridPane.columnIndex="1"
                            GridPane.columnSpan="2"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                           style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
 
                     <!-- Row 3: Info Value & Notes Input -->
                     <HBox alignment="CENTER_LEFT" spacing="6.0"
-                          style="-fx-background-color: #f8fafc; -fx-padding: 6px 10px; -fx-background-radius: 4px; -fx-border-color: #e2e8f0; -fx-border-radius: 4px;"
+                          style="-fx-background-color: #f8fafc; -fx-padding: 8px 12px; -fx-background-radius: 4px; -fx-border-color: #e2e8f0; -fx-border-radius: 4px;"
                           GridPane.rowIndex="3" GridPane.columnIndex="0">
                         <Label fx:id="lblFarmerInfo" text="No farmer selected" wrapText="true"
-                               style="-fx-font-size: 11px; -fx-text-fill: #0369a1; -fx-font-weight: bold;"/>
+                               style="-fx-font-size: 14px; -fx-text-fill: #0369a1; -fx-font-weight: bold;"/>
                     </HBox>
 
                     <TextField fx:id="txtNotes" promptText="e.g. Truck MH-15-AB-1234, Morning Auction Lot"
-                               style="-fx-pref-height: 36px; -fx-font-size: 12px;"
+                               style="-fx-pref-height: 40px; -fx-font-size: 15px;"
                                GridPane.rowIndex="3" GridPane.columnIndex="1" GridPane.columnSpan="2"/>
                 </GridPane>
             </VBox>
@@ -101,153 +99,204 @@
             <!-- 2. Commodity Auction Items Card -->
             <VBox spacing="12.0" styleClass="card">
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <Label text="1. Produce Auction Items / मालाची आवक व लिलाव बोली" styleClass="card-title" HBox.hgrow="ALWAYS"/>
-                    <Label text="Formula: (Weight in KG / 10) × Rate per 10 KG"
-                           style="-fx-font-size: 11px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
+                    <Label text="1. Commodity Auction Items" styleClass="card-title" HBox.hgrow="ALWAYS"/>
+                    <Label text="Formula updates by Rate Basis: Per 10 KG, Per Bag / Crate, or Per 1 KG"
+                           style="-fx-font-size: 13px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
                 </HBox>
 
                 <!-- Item Input Bar -->
-                <HBox fx:id="boxItemEntryBar" spacing="10.0" alignment="BOTTOM_LEFT"
-                      style="-fx-background-color: #f8fafc; -fx-padding: 12px 14px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;">
+                <VBox fx:id="boxItemEntryBar" spacing="10.0"
+                      style="-fx-background-color: #f8fafc; -fx-padding: 14px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;">
 
-                    <VBox spacing="3.0" prefWidth="180.0">
-                        <Label text="Commodity / शेतीमाल: *" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
-                        <ComboBox fx:id="cmbItemCommodity" prefHeight="34.0" maxWidth="Infinity" promptText="Select Crop..."/>
-                    </VBox>
+                    <HBox spacing="12.0" alignment="BOTTOM_LEFT">
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS" prefWidth="280.0">
+                            <Label text="Commodity: *" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                            <ComboBox fx:id="cmbItemCommodity" prefHeight="40.0" maxWidth="Infinity" promptText="Commodity"/>
+                        </VBox>
 
-                    <VBox spacing="3.0" prefWidth="100.0">
-                        <Label text="Bags / पोती: *" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
-                        <TextField fx:id="txtItemBags" promptText="e.g. 20" prefHeight="34.0" style="-fx-font-size: 13px; -fx-alignment: CENTER_RIGHT;"/>
-                    </VBox>
+                        <VBox spacing="4.0" prefWidth="240.0">
+                            <Label text="Category (Optional):" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                            <ComboBox fx:id="cmbItemCategory" prefHeight="40.0" maxWidth="Infinity" promptText="Category"/>
+                        </VBox>
 
-                    <VBox spacing="3.0" prefWidth="130.0">
-                        <Label text="Net Wt (KG) / वजन: *" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
-                        <TextField fx:id="txtItemWeight" promptText="e.g. 1050.500" prefHeight="34.0" style="-fx-font-size: 13px; -fx-alignment: CENTER_RIGHT;"/>
-                    </VBox>
+                        <VBox spacing="4.0" prefWidth="195.0">
+                            <Label text="Rate Basis: *" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                            <ComboBox fx:id="cmbRateUnit" prefHeight="40.0" maxWidth="Infinity"/>
+                        </VBox>
+                    </HBox>
 
-                    <VBox spacing="3.0" prefWidth="140.0">
-                        <Label text="Rate/10 KG (दर): *" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
-                        <TextField fx:id="txtItemRate" promptText="e.g. 480.00" prefHeight="34.0" style="-fx-font-size: 13px; -fx-alignment: CENTER_RIGHT;"/>
-                    </VBox>
+                    <HBox spacing="12.0" alignment="BOTTOM_LEFT">
+                        <VBox spacing="4.0" prefWidth="135.0">
+                            <Label fx:id="lblItemBagsLabel" text="Bags / Crates:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                            <TextField fx:id="txtItemBags" promptText="Bags" prefHeight="40.0" style="-fx-font-size: 16px; -fx-alignment: CENTER_RIGHT;"/>
+                        </VBox>
 
-                    <VBox spacing="3.0" prefWidth="130.0" alignment="CENTER_RIGHT">
-                        <Label text="Item Total (रक्कम):" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
-                        <Label fx:id="lblItemLineTotalPreview" text="₹ 0.00"
-                               style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-pref-height: 34px;"/>
-                    </VBox>
+                        <VBox spacing="4.0" prefWidth="185.0">
+                            <Label fx:id="lblItemWeightLabel" text="Total Net Weight (KG): *" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                            <TextField fx:id="txtItemWeight" promptText="Total KG" prefHeight="40.0" style="-fx-font-size: 16px; -fx-alignment: CENTER_RIGHT;"/>
+                        </VBox>
 
-                    <Button fx:id="btnAddItem" text="+ Add Lot" onAction="#handleAddItem"
-                            styleClass="btn, btn-primary" prefHeight="34.0" prefWidth="100.0"/>
-                </HBox>
+                        <VBox spacing="4.0" prefWidth="175.0">
+                            <Label fx:id="lblItemRateLabel" text="Rate / 10 KG (₹): *" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                            <TextField fx:id="txtItemRate" promptText="₹ / 10 KG" prefHeight="40.0" style="-fx-font-size: 16px; -fx-alignment: CENTER_RIGHT;"/>
+                        </VBox>
+
+                        <Pane HBox.hgrow="ALWAYS"/>
+
+                        <VBox spacing="2.0" prefWidth="185.0" alignment="CENTER_RIGHT">
+                            <Label text="Line Total:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                            <Label fx:id="lblItemLineTotalPreview" text="₹ 0.00"
+                                   style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-pref-height: 26px;"/>
+                            <Label fx:id="lblItemFormulaHint" text="(KG ÷ 10) × Rate"
+                                   style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                        </VBox>
+
+                        <Button fx:id="btnAddItem" text="+ Add Item" onAction="#handleAddItem"
+                                styleClass="btn, btn-primary" prefHeight="40.0" minWidth="-Infinity"
+                                style="-fx-font-size: 15px; -fx-font-weight: bold;"/>
+                    </HBox>
+                </VBox>
 
                 <!-- Items Table -->
-                <TableView fx:id="tblItems" prefHeight="150.0" minHeight="120.0"
+                <TableView fx:id="tblItems" prefHeight="165.0" minHeight="130.0"
                            style="-fx-border-color: #e2e8f0; -fx-border-width: 1px; -fx-background-radius: 4px;">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
                     <columns>
-                        <TableColumn fx:id="colItemCommodity" text="Commodity / माल" prefWidth="220.0"/>
-                        <TableColumn fx:id="colItemBags" text="Bags (पोती)" prefWidth="100.0" style="-fx-alignment: CENTER;"/>
-                        <TableColumn fx:id="colItemWeight" text="Net Weight (KG)" prefWidth="140.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                        <TableColumn fx:id="colItemRate" text="Rate / 10 KG (₹)" prefWidth="140.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                        <TableColumn fx:id="colItemLineTotal" text="Line Total (₹)" prefWidth="160.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                        <TableColumn fx:id="colItemAction" text="Action" prefWidth="90.0" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="colItemCommodity" text="Commodity" prefWidth="225.0"/>
+                        <TableColumn fx:id="colItemCategory" text="Category" prefWidth="165.0"/>
+                        <TableColumn fx:id="colItemBags" text="Bags" prefWidth="70.0" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="colItemWeight" text="Net Weight (KG)" prefWidth="120.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                        <TableColumn fx:id="colItemRate" text="Rate (₹)" prefWidth="145.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                        <TableColumn fx:id="colItemLineTotal" text="Total Amount (₹)" prefWidth="140.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                        <TableColumn fx:id="colItemAction" text="Remove" prefWidth="75.0" style="-fx-alignment: CENTER;"/>
                     </columns>
                 </TableView>
             </VBox>
 
-            <!-- 3. Expense Deductions Card -->
+            <!-- 3. Commission & Mandi Deductions Card -->
             <VBox spacing="12.0" styleClass="card">
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <Label text="2. Mandi Deductions / हमाली, तोलाई, तोलपट्टी व इतर कपात" styleClass="card-title" HBox.hgrow="ALWAYS"/>
-                    <Button fx:id="btnStandardDeductions" text="⚡ Add Standard Deductions" onAction="#handlePopulateStandardDeductions"
-                            style="-fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-font-size: 11px; -fx-cursor: hand; -fx-padding: 4px 10px;"/>
+                    <Label text="2. Dalal Commission &amp; Mandi Deductions" styleClass="card-title" HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnStandardDeductions" text="Add Standard Deductions" onAction="#handlePopulateStandardDeductions"
+                            style="-fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 6px 14px;"/>
+                </HBox>
+
+                <!-- Dalal Commission Selection Bar -->
+                <HBox spacing="14.0" alignment="CENTER_LEFT"
+                      style="-fx-background-color: #f0fdf4; -fx-padding: 12px 16px; -fx-background-radius: 6px; -fx-border-color: #bbf7d0; -fx-border-radius: 6px;">
+                    <Label text="Dalal Commission (%): *" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #166534;"/>
+                    <ComboBox fx:id="cmbCommissionPct" prefHeight="38.0" prefWidth="135.0" promptText="Select %"/>
+                    <TextField fx:id="txtCustomCommissionPct" promptText="Custom %" prefHeight="38.0" prefWidth="95.0" visible="false" managed="false" style="-fx-font-size: 15px; -fx-alignment: CENTER_RIGHT;"/>
+                    <Label text="Commission Amount:" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #15803d;"/>
+                    <Label fx:id="lblCommissionAmount" text="₹ 0.00" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #166534;"/>
+                    <Pane HBox.hgrow="ALWAYS"/>
+                    <Label text="Calculated as Gross Commodity Sales × Commission % (do not add again below)" style="-fx-font-size: 13px; -fx-text-fill: #15803d; -fx-font-style: italic;"/>
                 </HBox>
 
                 <!-- Expense Input Bar -->
                 <HBox fx:id="boxExpenseEntryBar" spacing="10.0" alignment="BOTTOM_LEFT"
-                      style="-fx-background-color: #f8fafc; -fx-padding: 12px 14px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;">
+                      style="-fx-background-color: #f8fafc; -fx-padding: 14px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;">
 
-                    <VBox spacing="3.0" prefWidth="220.0">
-                        <Label text="Expense Category / कपात प्रकार: *" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
-                        <ComboBox fx:id="cmbExpenseCategory" prefHeight="34.0" maxWidth="Infinity" promptText="Select Category..."/>
+                    <VBox spacing="4.0" prefWidth="240.0">
+                        <Label text="Expense Category: *" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                        <ComboBox fx:id="cmbExpenseCategory" prefHeight="40.0" maxWidth="Infinity" promptText="Select Category..."/>
                     </VBox>
 
-                    <VBox spacing="3.0" prefWidth="140.0">
-                        <Label text="Deduction Amount (₹): *" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
-                        <TextField fx:id="txtExpenseAmount" promptText="e.g. 150.00" prefHeight="34.0" style="-fx-font-size: 13px; -fx-alignment: CENTER_RIGHT;"/>
+                    <VBox spacing="4.0" prefWidth="150.0">
+                        <Label text="Amount (₹): *" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                        <TextField fx:id="txtExpenseAmount" promptText="Enter ₹" prefHeight="40.0" style="-fx-font-size: 16px; -fx-alignment: CENTER_RIGHT;"/>
                     </VBox>
 
-                    <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                        <Label text="Remark / Description (तपशील):" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
-                        <TextField fx:id="txtExpenseDescription" promptText="e.g. Hamali @ 10/bag, Mapai charges" prefHeight="34.0" style="-fx-font-size: 12px;"/>
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Remark / Description:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                        <TextField fx:id="txtExpenseDescription" promptText="e.g. Hamali, Vehicle Rent, Mapai, Vehicle Slip" prefHeight="40.0" style="-fx-font-size: 15px;"/>
                     </VBox>
 
-                    <Button fx:id="btnAddExpense" text="+ Add Deduction" onAction="#handleAddExpense"
-                            styleClass="btn, btn-secondary" prefHeight="34.0" prefWidth="130.0"/>
+                    <Button fx:id="btnAddExpense" text="+ Add Expense" onAction="#handleAddExpense"
+                            styleClass="btn, btn-secondary" prefHeight="40.0" prefWidth="145.0"
+                            style="-fx-font-size: 15px; -fx-font-weight: bold;"/>
                 </HBox>
 
                 <!-- Expenses Table -->
-                <TableView fx:id="tblExpenses" prefHeight="130.0" minHeight="100.0"
+                <TableView fx:id="tblExpenses" prefHeight="140.0" minHeight="110.0"
                            style="-fx-border-color: #e2e8f0; -fx-border-width: 1px; -fx-background-radius: 4px;">
                     <columns>
-                        <TableColumn fx:id="colExpenseCategory" text="Expense Category / कपात प्रकार" prefWidth="260.0"/>
-                        <TableColumn fx:id="colExpenseDescription" text="Description / तपशील" prefWidth="300.0"/>
-                        <TableColumn fx:id="colExpenseAmount" text="Deducted Amount (₹)" prefWidth="170.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                        <TableColumn fx:id="colExpenseAction" text="Action" prefWidth="90.0" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="colExpenseCategory" text="Expense Category" prefWidth="260.0"/>
+                        <TableColumn fx:id="colExpenseDescription" text="Description" prefWidth="340.0"/>
+                        <TableColumn fx:id="colExpenseAmount" text="Deducted Amount (₹)" prefWidth="180.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                        <TableColumn fx:id="colExpenseAction" text="Remove" prefWidth="90.0" style="-fx-alignment: CENTER;"/>
                     </columns>
                 </TableView>
             </VBox>
 
             <!-- 4. Financial Summary Card -->
             <HBox spacing="14.0" alignment="CENTER_LEFT"
-                  style="-fx-background-color: #ffffff; -fx-padding: 16px 20px; -fx-background-radius: 8px; -fx-border-color: #cbd5e1; -fx-border-radius: 8px; -fx-border-width: 1px;">
+                  style="-fx-background-color: #ffffff; -fx-padding: 18px 20px; -fx-background-radius: 8px; -fx-border-color: #cbd5e1; -fx-border-radius: 8px; -fx-border-width: 1px;">
 
                 <!-- Gross Total -->
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                    <Label text="GROSS PRODUCE TOTAL (एकूण रक्कम)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
-                    <Label fx:id="lblGrossTotal" text="₹ 0.00" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
-                    <Label fx:id="lblProduceDetailsSummary" text="0 Lots | 0 Bags | 0.000 KG" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                    <Label text="GROSS COMMODITY SALES" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                    <Label fx:id="lblGrossTotal" text="₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                    <Label fx:id="lblProduceDetailsSummary" text="0 Lots | 0 Bags | 0.000 KG" style="-fx-font-size: 13px; -fx-text-fill: #64748b;"/>
+                </VBox>
+
+                <Separator orientation="VERTICAL" style="-fx-opacity: 0.6;"/>
+
+                <!-- Dalal Commission -->
+                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                    <Label text="DALAL COMMISSION" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #166534;"/>
+                    <Label fx:id="lblCommissionSummary" text="₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #166534;"/>
+                    <Label fx:id="lblCommissionPctSummary" text="2% of Gross Total" style="-fx-font-size: 13px; -fx-text-fill: #15803d;"/>
                 </VBox>
 
                 <Separator orientation="VERTICAL" style="-fx-opacity: 0.6;"/>
 
                 <!-- Expenses Total -->
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                    <Label text="TOTAL DEDUCTIONS (एकूण कपात)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
-                    <Label fx:id="lblExpenseTotal" text="- ₹ 0.00" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #dc2626;"/>
-                    <Label fx:id="lblExpensesCountSummary" text="0 Deductions applied" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                    <Label text="TOTAL DEDUCTIONS" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                    <Label fx:id="lblExpenseTotal" text="- ₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #dc2626;"/>
+                    <Label fx:id="lblOtherExpensesSummary" text="0 Expenses + Commission" style="-fx-font-size: 13px; -fx-text-fill: #64748b;"/>
                 </VBox>
 
                 <Separator orientation="VERTICAL" style="-fx-opacity: 0.6;"/>
 
                 <!-- Net Payable -->
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"
-                      style="-fx-background-color: #ecfdf5; -fx-padding: 8px 14px; -fx-background-radius: 6px; -fx-border-color: #a7f3d0; -fx-border-radius: 6px;">
-                    <Label text="NET PAYABLE TO FARMER (शेतकऱ्याला देय)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #065f46;"/>
-                    <Label fx:id="lblNetPayable" text="₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #047857;"/>
-                    <Label text="Net Amount = Gross Total - Deductions" style="-fx-font-size: 10px; -fx-text-fill: #059669;"/>
+                <VBox spacing="4.0" HBox.hgrow="ALWAYS"
+                      style="-fx-background-color: #ecfdf5; -fx-padding: 10px 16px; -fx-background-radius: 6px; -fx-border-color: #a7f3d0; -fx-border-radius: 6px;">
+                    <Label text="FINAL NET PAYABLE" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #065f46;"/>
+                    <Label fx:id="lblNetPayable" text="₹ 0.00" style="-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #047857;"/>
+                    <Label text="Net Payable = Gross Sales - Deductions" style="-fx-font-size: 12px; -fx-text-fill: #059669;"/>
                 </VBox>
             </HBox>
 
             <!-- 5. Footer Buttons Bar -->
             <HBox spacing="12.0" alignment="CENTER_RIGHT" style="-fx-padding: 8px 0;">
-                <Label fx:id="lblAuditInfo" text="" style="-fx-font-size: 11px; -fx-text-fill: #94a3b8;" HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblAuditInfo" text="" style="-fx-font-size: 13px; -fx-text-fill: #64748b;" HBox.hgrow="ALWAYS"/>
                 <Pane HBox.hgrow="ALWAYS"/>
 
-                <Button fx:id="btnPrintBill" text="🖨️ Print Patti" onAction="#handlePrintBill"
-                        styleClass="btn, btn-secondary" prefHeight="38.0" visible="false" managed="false"/>
+                <Button fx:id="btnPrintBill" text="Save PDF" onAction="#handlePrintBill"
+                        styleClass="btn, btn-outline" prefHeight="42.0" minWidth="-Infinity" visible="false" managed="false"
+                        style="-fx-font-size: 15px; -fx-font-weight: bold;"/>
+
+                <Button fx:id="btnDirectPrint" text="Print Bill" onAction="#handleDirectPrint"
+                        styleClass="btn, btn-primary" prefHeight="42.0" minWidth="-Infinity" visible="false" managed="false"
+                        style="-fx-font-size: 15px; -fx-font-weight: bold;"/>
 
                 <Button fx:id="btnCancel" text="Close" onAction="#handleCancel"
-                        styleClass="btn, btn-secondary" prefWidth="100.0" prefHeight="38.0"/>
+                        styleClass="btn, btn-secondary" minWidth="-Infinity" prefHeight="42.0"
+                        style="-fx-font-size: 15px;"/>
 
-                <Button fx:id="btnSaveDraft" text="Save as Draft (कच्ची पट्टी)" onAction="#handleSaveDraft"
-                        style="-fx-background-color: #e0f2fe; -fx-text-fill: #0369a1; -fx-font-weight: bold; -fx-border-color: #bae6fd; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;"
-                        prefHeight="38.0" prefWidth="180.0"/>
+                <Button fx:id="btnSaveDraft" text="Save Draft" onAction="#handleSaveDraft"
+                        style="-fx-background-color: #e0f2fe; -fx-text-fill: #0369a1; -fx-font-weight: bold; -fx-font-size: 15px; -fx-border-color: #0284c7; -fx-border-width: 1.5px; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;"
+                        prefHeight="42.0" prefWidth="150.0"/>
 
-                <Button fx:id="btnFinalize" text="Finalize Bill (पक्की पट्टी) ✓" onAction="#handleFinalize"
-                        styleClass="btn, btn-success" prefHeight="38.0" prefWidth="200.0"/>
+                <Button fx:id="btnFinalize" text="Finalize Bill" onAction="#handleFinalize"
+                        styleClass="btn, btn-success" prefHeight="42.0" prefWidth="170.0"
+                        style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold;"/>
             </HBox>
 
         </VBox>
     </content>
 </ScrollPane>
-

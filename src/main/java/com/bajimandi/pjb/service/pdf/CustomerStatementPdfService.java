@@ -56,7 +56,7 @@ public class CustomerStatementPdfService {
         String dateRange = (stmt != null && stmt.getFromDate() != null && stmt.getToDate() != null)
                 ? PdfFormattingUtil.formatDate(stmt.getFromDate()) + " to " + PdfFormattingUtil.formatDate(stmt.getToDate())
                 : "All Lifetime Transactions";
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("CUSTOMER UDHARI STATEMENT (ग्राहक उधारी खाते पत्रक)", "Internal Dalal Accounting • Zero Customer Receipt Issuance", dateRange));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("CUSTOMER UDHARI STATEMENT", "Internal Dalal Accounting • Zero Customer Receipt Issuance", dateRange));
 
         // Two-column Customer & Summary info
         String cName = (stmt != null && stmt.getCustomerName() != null) ? stmt.getCustomerName() : "-";
@@ -67,7 +67,7 @@ public class CustomerStatementPdfService {
         String[] customerDetails = {
                 "Customer: " + cName,
                 "Business / Firm: " + cBiz,
-                "Village / गाव: " + cVillage,
+                "Village: " + cVillage,
                 "Mobile: " + cMobile
         };
 
@@ -79,23 +79,23 @@ public class CustomerStatementPdfService {
         BigDecimal advBal = stmt != null ? stmt.getTotalCustomerAdvance() : BigDecimal.ZERO;
 
         String[] summaryDetails = {
-                "Opening Udhari (सुरुवातीची येणे बाकी): " + PdfFormattingUtil.formatRupees(openUdhari),
-                "Period Sales (कालावधीतील विक्री): " + PdfFormattingUtil.formatRupees(salesTot),
-                "Period Payments Allocated (उधारीत जमा): " + PdfFormattingUtil.formatRupees(allocTot),
-                "Total Cash Inward (एकूण रोख जमा): " + PdfFormattingUtil.formatRupees(inwardTot),
-                "Closing Udhari (अखेर येणे उधारी): " + PdfFormattingUtil.formatRupees(closeUdhari),
-                "Customer Advance (अनामत रक्कम): " + PdfFormattingUtil.formatRupees(advBal)
+                "Opening Udhari: " + PdfFormattingUtil.formatRupees(openUdhari),
+                "Period Sales: " + PdfFormattingUtil.formatRupees(salesTot),
+                "Period Payments Allocated: " + PdfFormattingUtil.formatRupees(allocTot),
+                "Total Cash Inward: " + PdfFormattingUtil.formatRupees(inwardTot),
+                "Closing Udhari: " + PdfFormattingUtil.formatRupees(closeUdhari),
+                "Customer Advance: " + PdfFormattingUtil.formatRupees(advBal)
         };
 
         document.add(PdfHeaderBuilder.buildTwoColumnInfoCard(
-                "CUSTOMER INFORMATION (ग्राहकाचा तपशील)", customerDetails,
-                "ACCOUNT SUMMARY (उधारी सारांश)", summaryDetails
+                "CUSTOMER INFORMATION", customerDetails,
+                "ACCOUNT SUMMARY", summaryDetails
         ));
 
         // Running Balance Ledger Table
         float[] widths = {12f, 15f, 15f, 28f, 15f, 15f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Date", "Type", "Ref No", "Particulars / Description", "Debit / Credit", "Running Udhari (बाकी)");
+                .addHeaders("Date", "Type", "Ref No", "Particulars / Description", "Debit / Credit", "Running Udhari");
 
         List<CustomerLedgerEntry> entries = (stmt != null) ? stmt.getEntries() : List.of();
         if (entries == null || entries.isEmpty()) {
@@ -117,7 +117,7 @@ public class CustomerStatementPdfService {
             }
 
             // Final Row
-            PdfPCell cLabel = PdfFormattingUtil.createTotalCell("Closing Outstanding Udhari (अखेर येणे निव्वळ उधारी):", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
+            PdfPCell cLabel = PdfFormattingUtil.createTotalCell("Closing Outstanding Udhari:", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
             cLabel.setColspan(5);
             table.addCustomRow(
                     cLabel,

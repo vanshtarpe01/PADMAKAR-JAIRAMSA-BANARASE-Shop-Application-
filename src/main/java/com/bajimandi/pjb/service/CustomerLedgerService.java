@@ -111,7 +111,7 @@ public class CustomerLedgerService {
                         customer.getOpeningBalanceDate() != null ? customer.getOpeningBalanceDate() : LocalDate.now(),
                         "OPENING_BALANCE",
                         "OB-" + customer.getCustomerCode(),
-                        "Initial Customer Account Opening Balance (सुरुवातीची शिल्लक)",
+                        "Initial Customer Account Opening Balance",
                         baseOpening,
                         BigDecimal.ZERO,
                         customer.getCreatedAt()
@@ -123,8 +123,11 @@ public class CustomerLedgerService {
             allPeriodEntries.addAll(fetchPeriodSales(conn, customerId, fromDate, toDate));
             allPeriodEntries.addAll(fetchPeriodPayments(conn, customerId, fromDate, toDate));
 
-            // 3. Sort Chronologically (date ASC, createdAt ASC, transactionId ASC)
+            // 3. Sort Chronologically (OPENING_BALANCE first, then date ASC, createdAt ASC, transactionId ASC)
             allPeriodEntries.sort((a, b) -> {
+                if (a.isOpeningBalance() != b.isOpeningBalance()) {
+                    return a.isOpeningBalance() ? -1 : 1;
+                }
                 int cmp = a.getDate().compareTo(b.getDate());
                 if (cmp != 0) return cmp;
                 if (a.getCreatedAt() != null && b.getCreatedAt() != null) {
@@ -146,7 +149,7 @@ public class CustomerLedgerService {
 
             for (CustomerLedgerEntry entry : allPeriodEntries) {
                 if (entry.isOpeningBalance()) {
-                    runningBalance = entry.getDebit();
+                    runningBalance = runningBalance.add(entry.getDebit());
                     entry.setRunningBalance(runningBalance);
                 } else if (entry.isSale()) {
                     periodSalesTotal = periodSalesTotal.add(entry.getDebit());
@@ -263,7 +266,7 @@ public class CustomerLedgerService {
                     String notes = rs.getString("notes");
                     Timestamp createdAt = rs.getTimestamp("created_at");
 
-                    String desc = (notes != null && !notes.isBlank()) ? "Customer Sale (विक्री): " + notes : "Customer Sale (विक्री पावती)";
+                    String desc = (notes != null && !notes.isBlank()) ? "Customer Sale: " + notes : "Customer Sale Invoice";
 
                     CustomerLedgerEntry entry = new CustomerLedgerEntry(
                             saleId, date, "SALE", invoiceNo, desc, netTotal, BigDecimal.ZERO,

@@ -26,7 +26,7 @@ INSERT INTO `mandi_settings` (`setting_key`, `setting_value`, `description`)
 VALUES
     ('commission.default_percentage', '2.00', 'Default Dalal Commission percentage on farmer gross sales'),
     ('commission.available_percentages', '1, 1.5, 2, 2.5, 3, 4, 5', 'Comma-separated selectable commission percentages in billing')
-ON DUPLICATE KEY UPDATE `description` = VALUES(`description`);
+ON DUPLICATE KEY UPDATE `setting_key` = `mandi_settings`.`setting_key`;
 
 -- 3. Seed Initial Categories/Varieties for Brinjal, Tomato, and Chilli
 -- Brinjal (वांगे)
@@ -34,14 +34,14 @@ INSERT INTO `commodity_categories` (`commodity_id`, `category_name`, `marathi_na
 SELECT c.commodity_id, v.category_name, v.marathi_name, 'ACTIVE'
 FROM `commodities` c
 CROSS JOIN (
-    SELECT 'Gavrani' AS category_name, 'गावऱाणी' AS marathi_name
-    UNION ALL SELECT 'Aghori', 'आगोरी'
-    UNION ALL SELECT 'Bhatai (Small)', 'भटाई (छोटे)'
+    SELECT 'Gavrani' AS category_name, 'गावराणी' AS marathi_name
+    UNION ALL SELECT 'Aghori', 'आघोरी'
+    UNION ALL SELECT 'Bhatai - Small', 'भटाई - छोटे'
     UNION ALL SELECT 'Kategiri', 'काटेगिरी'
     UNION ALL SELECT 'Other', 'इतर'
 ) v
 WHERE c.commodity_name = 'Brinjal'
-ON DUPLICATE KEY UPDATE `marathi_name` = VALUES(`marathi_name`);
+ON DUPLICATE KEY UPDATE `category_name` = `commodity_categories`.`category_name`;
 
 -- Tomato (टोमॅटो)
 INSERT INTO `commodity_categories` (`commodity_id`, `category_name`, `marathi_name`, `status`)
@@ -54,7 +54,7 @@ CROSS JOIN (
     UNION ALL SELECT 'Small', 'छोटे'
 ) v
 WHERE c.commodity_name = 'Tomato'
-ON DUPLICATE KEY UPDATE `marathi_name` = VALUES(`marathi_name`);
+ON DUPLICATE KEY UPDATE `category_name` = `commodity_categories`.`category_name`;
 
 -- Green Chilli (हिरवी मिरची)
 INSERT INTO `commodity_categories` (`commodity_id`, `category_name`, `marathi_name`, `status`)
@@ -66,4 +66,4 @@ CROSS JOIN (
     UNION ALL SELECT 'Deshi', 'देशी'
 ) v
 WHERE c.commodity_name = 'Green Chilli'
-ON DUPLICATE KEY UPDATE `marathi_name` = VALUES(`marathi_name`);
+ON DUPLICATE KEY UPDATE `category_name` = `commodity_categories`.`category_name`;

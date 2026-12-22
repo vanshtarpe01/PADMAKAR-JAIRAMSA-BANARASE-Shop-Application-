@@ -50,7 +50,7 @@ public final class AppConfig {
     private final Path dataDirectory;
 
     private AppConfig(Properties props, Path loadedConfigPath) {
-        this.appName = props.getProperty("app.name", "Bajimandi Dalal Management System");
+        this.appName = props.getProperty("app.name", "Bajimandi Management System PJB");
         this.appVersion = props.getProperty("app.version", "1.0.0-SNAPSHOT");
         this.appSubtitle = props.getProperty("app.subtitle", "Mandi Billing and Account Management");
         this.defaultLanguage = props.getProperty("app.default.language", "en");

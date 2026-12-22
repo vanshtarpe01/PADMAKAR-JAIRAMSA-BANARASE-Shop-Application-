@@ -5,9 +5,9 @@ package com.bajimandi.pjb.model;
  */
 public enum BackupType {
 
-    SCHEDULED("Scheduled (स्वयंचलित)", "Daily automated scheduled backup"),
-    MANUAL("Manual (मॅन्युअल)", "User-initiated immediate backup"),
-    PRE_RESTORE("Safety (सुरक्षा)", "Automatic safety backup before database restoration");
+    SCHEDULED("Scheduled", "Daily automated scheduled backup"),
+    MANUAL("Manual", "User-initiated immediate backup"),
+    PRE_RESTORE("Safety", "Automatic safety backup before database restoration");
 
     private final String displayName;
     private final String description;

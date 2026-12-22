@@ -142,7 +142,7 @@ public class CustomerSaleDAOImpl implements CustomerSaleDAO {
         String yearMonth = LocalDate.now().format(INVOICE_DATE_FORMAT);
         String prefix = "INV-" + yearMonth + "-";
 
-        String sql = "SELECT invoice_no FROM customer_sales WHERE invoice_no LIKE ? ORDER BY sale_id DESC LIMIT 1";
+        String sql = "SELECT invoice_no FROM customer_sales WHERE invoice_no LIKE ? ORDER BY invoice_no DESC LIMIT 1 FOR UPDATE";
 
         boolean closeConn = false;
         Connection activeConn = conn;

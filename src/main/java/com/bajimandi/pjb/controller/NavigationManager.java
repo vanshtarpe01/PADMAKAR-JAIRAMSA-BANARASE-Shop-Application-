@@ -8,8 +8,6 @@ import javafx.scene.layout.StackPane;
 
 import java.io.IOException;
 import java.net.URL;
-import java.util.EnumMap;
-import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -38,7 +36,6 @@ public class NavigationManager {
     private static final String CUSTOMER_LEDGER_FXML = "/com/bajimandi/pjb/view/fxml/customer-ledger.fxml";
     private static final String REPORTS_FXML = "/com/bajimandi/pjb/view/fxml/reports.fxml";
     private static final String BACKUP_RESTORE_FXML = "/com/bajimandi/pjb/view/fxml/backup-settings.fxml";
-    private static final String PLACEHOLDER_FXML = "/com/bajimandi/pjb/view/fxml/placeholder.fxml";
 
     private MainLayoutController mainLayoutController;
     private StackPane contentArea;
@@ -46,7 +43,9 @@ public class NavigationManager {
 
     // View cache to preserve state and avoid re-parsing FXML continuously
     private Node cachedDashboardView;
+    private DashboardController dashboardController;
     private Node cachedSettingsView;
+    private ShopSettingsController shopSettingsController;
     private Node cachedFarmerListView;
     private FarmerListController farmerListController;
     private Node cachedCommoditiesView;
@@ -71,7 +70,6 @@ public class NavigationManager {
     private ReportController reportController;
     private Node cachedBackupRestoreView;
     private BackupController backupController;
-    private final Map<ViewType, Node> cachedPlaceholderViews = new EnumMap<>(ViewType.class);
 
     private NavigationManager() {
         // Private singleton constructor
@@ -128,17 +126,25 @@ public class NavigationManager {
                     }
                     FXMLLoader loader = new FXMLLoader(fxmlUrl);
                     cachedDashboardView = loader.load();
+                    dashboardController = loader.getController();
+                } else if (dashboardController != null) {
+                    dashboardController.onRefresh();
                 }
                 targetNode = cachedDashboardView;
 
             } else if (viewType == ViewType.SETTINGS) {
                 // Shop Settings screen
-                URL fxmlUrl = getClass().getResource(SETTINGS_FXML);
-                if (fxmlUrl == null) {
-                    throw new IllegalStateException("FXML not found at: " + SETTINGS_FXML);
+                if (cachedSettingsView == null) {
+                    URL fxmlUrl = getClass().getResource(SETTINGS_FXML);
+                    if (fxmlUrl == null) {
+                        throw new IllegalStateException("FXML not found at: " + SETTINGS_FXML);
+                    }
+                    FXMLLoader loader = new FXMLLoader(fxmlUrl);
+                    cachedSettingsView = loader.load();
+                    shopSettingsController = loader.getController();
+                } else if (shopSettingsController != null) {
+                    shopSettingsController.loadSettings();
                 }
-                FXMLLoader loader = new FXMLLoader(fxmlUrl);
-                cachedSettingsView = loader.load();
                 targetNode = cachedSettingsView;
 
             } else if (viewType == ViewType.FARMERS) {
@@ -197,7 +203,7 @@ public class NavigationManager {
                     cachedFarmerBillsView = loader.load();
                     farmerBillingController = loader.getController();
                 } else if (farmerBillingController != null) {
-                    farmerBillingController.loadBillsAsync();
+                    farmerBillingController.refreshOnShow();
                 }
                 targetNode = cachedFarmerBillsView;
 
@@ -212,7 +218,7 @@ public class NavigationManager {
                     cachedFarmerPaymentsView = loader.load();
                     farmerPaymentController = loader.getController();
                 } else if (farmerPaymentController != null) {
-                    farmerPaymentController.loadPaymentsAsync();
+                    farmerPaymentController.refreshOnShow();
                 }
                 targetNode = cachedFarmerPaymentsView;
 
@@ -226,6 +232,8 @@ public class NavigationManager {
                     FXMLLoader loader = new FXMLLoader(fxmlUrl);
                     cachedFarmerLedgerView = loader.load();
                     farmerLedgerController = loader.getController();
+                } else if (farmerLedgerController != null) {
+                    farmerLedgerController.refreshOnShow();
                 }
                 targetNode = cachedFarmerLedgerView;
 
@@ -255,7 +263,7 @@ public class NavigationManager {
                     cachedCustomerSalesView = loader.load();
                     customerSaleListController = loader.getController();
                 } else if (customerSaleListController != null) {
-                    customerSaleListController.loadSalesAsync();
+                    customerSaleListController.refreshOnShow();
                 }
                 targetNode = cachedCustomerSalesView;
 
@@ -270,7 +278,7 @@ public class NavigationManager {
                     cachedCustomerPaymentsView = loader.load();
                     customerPaymentHistoryController = loader.getController();
                 } else if (customerPaymentHistoryController != null) {
-                    customerPaymentHistoryController.loadPaymentsAsync();
+                    customerPaymentHistoryController.refreshOnShow();
                 }
                 targetNode = cachedCustomerPaymentsView;
 
@@ -284,6 +292,8 @@ public class NavigationManager {
                     FXMLLoader loader = new FXMLLoader(fxmlUrl);
                     cachedCustomerLedgerView = loader.load();
                     customerLedgerController = loader.getController();
+                } else if (customerLedgerController != null) {
+                    customerLedgerController.refreshOnShow();
                 }
                 targetNode = cachedCustomerLedgerView;
 
@@ -297,6 +307,8 @@ public class NavigationManager {
                     FXMLLoader loader = new FXMLLoader(fxmlUrl);
                     cachedReportsView = loader.load();
                     reportController = loader.getController();
+                } else if (reportController != null) {
+                    reportController.refreshOnShow();
                 }
                 targetNode = cachedReportsView;
 
@@ -317,19 +329,7 @@ public class NavigationManager {
                 targetNode = cachedBackupRestoreView;
 
             } else {
-                // Check cached placeholder or create new
-                if (!cachedPlaceholderViews.containsKey(viewType)) {
-                    URL fxmlUrl = getClass().getResource(PLACEHOLDER_FXML);
-                    if (fxmlUrl == null) {
-                        throw new IllegalStateException("FXML not found at: " + PLACEHOLDER_FXML);
-                    }
-                    FXMLLoader loader = new FXMLLoader(fxmlUrl);
-                    Node placeholderNode = loader.load();
-                    PlaceholderController placeholderController = loader.getController();
-                    placeholderController.setViewType(viewType);
-                    cachedPlaceholderViews.put(viewType, placeholderNode);
-                }
-                targetNode = cachedPlaceholderViews.get(viewType);
+                throw new IllegalStateException("Unhandled navigation view: " + viewType);
             }
 
             // Replace content in contentArea
@@ -390,9 +390,9 @@ public class NavigationManager {
             profileController.loadFarmer(farmerId);
 
             contentArea.getChildren().setAll(profileNode);
+            this.currentView = ViewType.FARMERS;
 
             if (mainLayoutController != null) {
-                mainLayoutController.updateHeader("Farmer Profile / शेतकरी तपशील", "Account balances, personal details, and transaction history");
                 mainLayoutController.setActiveButton(ViewType.FARMERS);
             }
 
@@ -458,9 +458,9 @@ public class NavigationManager {
             profileController.loadCustomer(customerId);
 
             contentArea.getChildren().setAll(profileNode);
+            this.currentView = ViewType.CUSTOMERS;
 
             if (mainLayoutController != null) {
-                mainLayoutController.updateHeader("Customer Profile / ग्राहक तपशील", "Account credit terms, personal details, and transaction history");
                 mainLayoutController.setActiveButton(ViewType.CUSTOMERS);
             }
 
@@ -535,6 +535,11 @@ public class NavigationManager {
      * @param onComplete Callback invoked when payment is successfully saved.
      */
     public void showCustomerPaymentDialog(com.bajimandi.pjb.model.Customer customer, Runnable onComplete) {
+        if (!UserSession.getInstance().isAuthenticated()) {
+            LOGGER.warning("Unauthorized attempt to open customer payment dialog.");
+            StageManager.getInstance().showLogin();
+            return;
+        }
         try {
             URL fxmlUrl = getClass().getResource("/com/bajimandi/pjb/view/fxml/customer-payment-form-dialog.fxml");
             if (fxmlUrl == null) {
@@ -552,9 +557,9 @@ public class NavigationManager {
             }
 
             javafx.stage.Stage stage = new javafx.stage.Stage();
-            stage.setTitle("Record Customer Payment / ग्राहकाकडून देयक नोंद (अंतर्गत)");
+            stage.setTitle("Record Customer Payment (Internal)");
             stage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
-            stage.setScene(new javafx.scene.Scene(root));
+            StageManager.getInstance().configureModalStage(stage, root, 960, 710, 760, 560);
             stage.showAndWait();
 
         } catch (IOException e) {
@@ -562,12 +567,21 @@ public class NavigationManager {
         }
     }
 
+    public void refreshHeaderProfile() {
+        if (mainLayoutController != null) {
+            mainLayoutController.refreshUserProfile();
+        }
+    }
+
     /**
      * Clears cached views when a full UI refresh or session reload is desired.
      */
     public void clearCache() {
+        currentView = null;
         cachedDashboardView = null;
+        dashboardController = null;
         cachedSettingsView = null;
+        shopSettingsController = null;
         cachedFarmerListView = null;
         farmerListController = null;
         cachedCommoditiesView = null;
@@ -592,7 +606,6 @@ public class NavigationManager {
         reportController = null;
         cachedBackupRestoreView = null;
         backupController = null;
-        cachedPlaceholderViews.clear();
         LOGGER.info("NavigationManager view cache cleared.");
     }
 

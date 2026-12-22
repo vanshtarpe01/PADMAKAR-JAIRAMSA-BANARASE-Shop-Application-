@@ -14,124 +14,76 @@
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.bajimandi.pjb.controller.MainLayoutController"
             styleClass="main-window-root"
-            prefWidth="1280.0"
-            prefHeight="800.0">
+            stylesheets="@../css/main.css, @../css/sidebar.css, @../css/components.css"
+            prefWidth="1340.0"
+            prefHeight="720.0">
 
-    <!-- ========================================================================= -->
-    <!-- LEFT: SIDEBAR NAVIGATION                                                  -->
-    <!-- ========================================================================= -->
+    <!-- LEFT: FIXED SIMPLE SIDEBAR NAVIGATION -->
     <left>
         <VBox styleClass="sidebar">
-            
+
             <!-- Brand Section -->
             <HBox styleClass="sidebar-brand-box">
                 <StackPane styleClass="brand-logo-badge">
                     <Label text="PJB" styleClass="brand-logo-text" />
                 </StackPane>
-                <VBox styleClass="brand-text-box">
-                    <Label text="Bajimandi Dalal" styleClass="brand-title" />
+                <VBox styleClass="brand-text-box" HBox.hgrow="ALWAYS">
+                    <Label text="Padmakar Jairamsa Banarase" styleClass="brand-title" wrapText="true" />
                     <Label text="Billing &amp; Accounts" styleClass="brand-subtitle" />
                 </VBox>
             </HBox>
 
-            <!-- Navigation Items Container (Scrollable) -->
+            <!-- Navigation Items Container -->
             <ScrollPane styleClass="sidebar-scroll" VBox.vgrow="ALWAYS">
                 <VBox styleClass="sidebar-nav-container">
-                    
-                    <!-- MAIN Category -->
-                    <Label text="MAIN" styleClass="sidebar-section-title" />
-                    
-                    <Button fx:id="btnNavDashboard" text="  Dashboard" onAction="#onNavDashboard" styleClass="sidebar-nav-button">
-                        <graphic><Label text="📊" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavFarmers" text="  Farmers" onAction="#onNavFarmers" styleClass="sidebar-nav-button">
-                        <graphic><Label text="👨‍🌾" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavFarmerBills" text="  Farmer Bills" onAction="#onNavFarmerBills" styleClass="sidebar-nav-button">
-                        <graphic><Label text="📋" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavPayments" text="  Payments" onAction="#onNavPayments" styleClass="sidebar-nav-button">
-                        <graphic><Label text="💳" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavFarmerLedger" text="  Farmer Ledger" onAction="#onNavFarmerLedger" styleClass="sidebar-nav-button">
-                        <graphic><Label text="📖" styleClass="nav-icon" /></graphic>
-                    </Button>
 
-                    <!-- CUSTOMER MANAGEMENT Category -->
-                    <Label text="CUSTOMER MANAGEMENT" styleClass="sidebar-section-title" />
-                    
-                    <Button fx:id="btnNavCustomers" text="  Customers" onAction="#onNavCustomers" styleClass="sidebar-nav-button">
-                        <graphic><Label text="👥" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavCustomerSale" text="  Customer Sale" onAction="#onNavCustomerSale" styleClass="sidebar-nav-button">
-                        <graphic><Label text="🛒" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavCustomerLedger" text="  Customer Ledger" onAction="#onNavCustomerLedger" styleClass="sidebar-nav-button">
-                        <graphic><Label text="📒" styleClass="nav-icon" /></graphic>
-                    </Button>
+                    <Button fx:id="btnNavDashboard" text="Dashboard" onAction="#onNavDashboard" styleClass="sidebar-nav-button" />
 
-                    <!-- MASTER DATA Category -->
-                    <Label text="MASTER DATA" styleClass="sidebar-section-title" />
-                    
-                    <Button fx:id="btnNavCommodities" text="  Commodities" onAction="#onNavCommodities" styleClass="sidebar-nav-button">
-                        <graphic><Label text="🌾" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavExpenseCategories" text="  Expense Categories" onAction="#onNavExpenseCategories" styleClass="sidebar-nav-button">
-                        <graphic><Label text="🏷️" styleClass="nav-icon" /></graphic>
-                    </Button>
+                    <Label text="FARMERS" styleClass="sidebar-section-title" />
+                    <Button fx:id="btnNavFarmers" text="Farmers" onAction="#onNavFarmers" styleClass="sidebar-nav-button" />
+                    <Button fx:id="btnNavFarmerBills" text="Farmer Billing" onAction="#onNavFarmerBills" styleClass="sidebar-nav-button" />
+                    <Button fx:id="btnNavPayments" text="Farmer Payments" onAction="#onNavPayments" styleClass="sidebar-nav-button" />
 
-                    <!-- OTHER Category -->
-                    <Label text="OTHER" styleClass="sidebar-section-title" />
-                    
-                    <Button fx:id="btnNavReports" text="  Reports" onAction="#onNavReports" styleClass="sidebar-nav-button">
-                        <graphic><Label text="📈" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavBackup" text="  Backup &amp; Restore" onAction="#onNavBackup" styleClass="sidebar-nav-button">
-                        <graphic><Label text="💾" styleClass="nav-icon" /></graphic>
-                    </Button>
-                    <Button fx:id="btnNavSettings" text="  Settings" onAction="#onNavSettings" styleClass="sidebar-nav-button">
-                        <graphic><Label text="⚙️" styleClass="nav-icon" /></graphic>
-                    </Button>
+                    <Label text="CUSTOMERS" styleClass="sidebar-section-title" />
+                    <Button fx:id="btnNavCustomers" text="Customers" onAction="#onNavCustomers" styleClass="sidebar-nav-button" />
+                    <Button fx:id="btnNavCustomerSale" text="Customer Sales" onAction="#onNavCustomerSale" styleClass="sidebar-nav-button" />
+                    <Button fx:id="btnNavCustomerLedger" text="Customer Udhari" onAction="#onNavCustomerLedger" styleClass="sidebar-nav-button" />
+
+                    <Label text="MANAGEMENT" styleClass="sidebar-section-title" />
+                    <Button fx:id="btnNavCommodities" text="Commodities &amp; Categories" onAction="#onNavCommodities" styleClass="sidebar-nav-button" />
+                    <Button fx:id="btnNavReports" text="Reports" onAction="#onNavReports" styleClass="sidebar-nav-button" />
+                    <Button fx:id="btnNavSettings" text="Settings" onAction="#onNavSettings" styleClass="sidebar-nav-button" />
 
                 </VBox>
             </ScrollPane>
 
             <!-- Bottom Footer Area -->
             <VBox styleClass="sidebar-footer">
-                <Button fx:id="btnLogout" text="  Logout / Exit" onAction="#onLogout" styleClass="sidebar-logout-button">
-                    <graphic><Label text="🚪" styleClass="nav-icon" /></graphic>
-                </Button>
+                <Button fx:id="btnLogout" text="Logout" onAction="#onLogout" styleClass="sidebar-logout-button" />
                 <VBox styleClass="sidebar-status-box">
-                    <Label text="● Offline Mode (MySQL)" styleClass="sidebar-mode-badge" />
-                    <Label text="v1.0.0 • Desktop Edition" styleClass="sidebar-version-text" />
+                    <Label text="Offline Mode (MySQL)" styleClass="sidebar-mode-badge" />
+                    <Label text="Desktop Edition" styleClass="sidebar-version-text" />
                 </VBox>
             </VBox>
 
         </VBox>
     </left>
 
-    <!-- ========================================================================= -->
-    <!-- CENTER: TOP HEADER & DYNAMIC CONTENT AREA                                 -->
-    <!-- ========================================================================= -->
+    <!-- CENTER: TOP HEADER & DYNAMIC CONTENT AREA -->
     <center>
         <VBox>
-            
-            <!-- Reusable Top Header Bar -->
+
+            <!-- Top Header Bar -->
             <HBox styleClass="top-header-bar">
                 <VBox spacing="2">
                     <Label fx:id="lblPageTitle" text="Dashboard" styleClass="header-page-title" />
-                    <Label fx:id="lblPageSubtitle" text="Overview of Mandi operations, payments, and receivables" styleClass="header-date-text" />
+                    <Label fx:id="lblPageSubtitle" text="Overview of daily mandi operations, balances, and collections" styleClass="header-date-text" />
                 </VBox>
 
                 <Region HBox.hgrow="ALWAYS" />
 
                 <HBox spacing="14" alignment="CENTER_RIGHT">
-                    <Label fx:id="lblHeaderDate" text="Date: 07/11/2026" styleClass="header-date-text" style="-fx-font-weight: bold;" />
-                    
-                    <!-- Notification Icon Placeholder -->
-                    <StackPane styleClass="header-icon-button">
-                        <Label text="🔔" styleClass="header-icon-text" />
-                    </StackPane>
+                    <Label fx:id="lblHeaderDate" text="Date: 08/12/2026" styleClass="header-date-text" style="-fx-font-weight: bold;" />
 
                     <!-- User Profile Card -->
                     <HBox styleClass="user-profile-box" spacing="10">
@@ -140,7 +92,7 @@
                         </StackPane>
                         <VBox spacing="1">
                             <Label fx:id="lblUserName" text="Padmakar Jairamsa Banarase" styleClass="user-name-text" />
-                            <Label fx:id="lblUserRole" text="Proprietor / Dalal" styleClass="user-role-text" />
+                            <Label fx:id="lblUserRole" text="Shop Owner" styleClass="user-role-text" />
                         </VBox>
                     </HBox>
                 </HBox>
@@ -155,4 +107,3 @@
     </center>
 
 </BorderPane>
-

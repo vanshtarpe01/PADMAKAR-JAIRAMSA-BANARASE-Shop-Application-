@@ -2,7 +2,6 @@ package com.bajimandi.pjb.controller;
 
 import com.bajimandi.pjb.model.ExpenseCategory;
 import com.bajimandi.pjb.service.ExpenseCategoryService;
-import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;

@@ -23,6 +23,8 @@ import java.util.logging.Logger;
 public class DatabaseInitializer {
 
     private static final Logger LOGGER = Logger.getLogger(DatabaseInitializer.class.getName());
+    private static final String SCHEMA_VERSION_KEY = "system.schema_version";
+    private static final String CURRENT_SCHEMA_VERSION = "15.3";
 
     public static final String[] ORDERED_SCRIPTS = {
         "/database/02_create_tables.sql",
@@ -38,7 +40,7 @@ public class DatabaseInitializer {
      * @return InitializationResult summarizing execution outcome.
      */
     public InitializationResult initializeDatabase() {
-        LOGGER.info("Starting Phase 2 database schema initialization...");
+        LOGGER.info("Starting database schema verification/initialization...");
 
         // 1. Validate connectivity
         DatabaseConfig.ConnectionValidationResult validation = DatabaseConfig.testConnection();
@@ -52,10 +54,16 @@ public class DatabaseInitializer {
         int totalStatementsExecuted = 0;
 
         try (Connection conn = DatabaseConfig.getConnection()) {
+            if (isSchemaCurrent(conn)) {
+                LOGGER.info("Database schema is already up to date (version " + CURRENT_SCHEMA_VERSION + ").");
+                return InitializationResult.success(0, List.of());
+            }
+
             boolean originalAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
 
             try (Statement stmt = conn.createStatement()) {
+                String activeCatalog = conn.getCatalog();
                 for (String scriptPath : ORDERED_SCRIPTS) {
                     if (scriptPath.contains("03_indexes_and_constraints")) {
                         applyIncrementalColumns(conn);
@@ -65,6 +73,10 @@ public class DatabaseInitializer {
 
                     for (String sql : statements) {
                         if (!sql.isBlank()) {
+                            if (activeCatalog != null && !activeCatalog.isBlank()
+                                    && sql.trim().toUpperCase().startsWith("USE ")) {
+                                continue;
+                            }
                             try {
                                 stmt.execute(sql);
                                 totalStatementsExecuted++;
@@ -83,8 +95,10 @@ public class DatabaseInitializer {
                     LOGGER.info("Successfully processed script: " + scriptPath + " (" + statements.size() + " statements)");
                 }
 
-                // Ensure non-breaking incremental column additions
+                // Ensure non-breaking incremental column additions & updated constraints
                 applyIncrementalColumns(conn);
+                upgradeLineItemConstraints(conn);
+                recordSchemaVersion(conn);
 
                 conn.commit();
             } catch (SQLException e) {
@@ -105,6 +119,39 @@ public class DatabaseInitializer {
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Unexpected error during database initialization: " + e.getMessage(), e);
             return InitializationResult.failure("Unexpected initialization error: " + e.getMessage(), executedScripts);
+        }
+    }
+
+    private boolean isSchemaCurrent(Connection conn) {
+        String sql = "SELECT setting_value FROM mandi_settings WHERE setting_key = ?";
+        try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, SCHEMA_VERSION_KEY);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next() && CURRENT_SCHEMA_VERSION.equals(rs.getString(1))) {
+                    return tableExists(conn, "commodity_categories") && tableExists(conn, "backup_history");
+                }
+            }
+        } catch (SQLException ignored) {
+            // Table/column may not exist yet on fresh database
+        }
+        return false;
+    }
+
+    private boolean tableExists(Connection conn, String tableName) throws SQLException {
+        java.sql.DatabaseMetaData meta = conn.getMetaData();
+        try (java.sql.ResultSet rs = meta.getTables(conn.getCatalog(), null, tableName, new String[]{"TABLE"})) {
+            return rs.next();
+        }
+    }
+
+    private void recordSchemaVersion(Connection conn) throws SQLException {
+        String sql = "INSERT INTO mandi_settings (setting_key, setting_value, description) VALUES (?, ?, ?) " +
+                     "ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)";
+        try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, SCHEMA_VERSION_KEY);
+            ps.setString(2, CURRENT_SCHEMA_VERSION);
+            ps.setString(3, "Applied database schema & seed version");
+            ps.executeUpdate();
         }
     }
 
@@ -175,8 +222,48 @@ public class DatabaseInitializer {
         ensureColumnExists(conn, "bills", "commission_amount", "DECIMAL(12, 2) NOT NULL DEFAULT 0.00");
         ensureColumnExists(conn, "bill_items", "category_id", "BIGINT NULL");
         ensureColumnExists(conn, "bill_items", "category_name", "VARCHAR(150) NULL");
+        ensureColumnExists(conn, "bill_items", "category_marathi_name", "VARCHAR(150) NULL");
+        ensureColumnExists(conn, "bill_items", "rate_unit", "VARCHAR(20) NOT NULL DEFAULT 'PER_10_KG'");
         ensureColumnExists(conn, "customer_sale_items", "category_id", "BIGINT NULL");
         ensureColumnExists(conn, "customer_sale_items", "category_name", "VARCHAR(150) NULL");
+        ensureColumnExists(conn, "customer_sale_items", "category_marathi_name", "VARCHAR(150) NULL");
+        ensureColumnExists(conn, "customer_sale_items", "bag_count", "INT NOT NULL DEFAULT 0");
+        ensureColumnExists(conn, "customer_sale_items", "rate_unit", "VARCHAR(20) NOT NULL DEFAULT 'PER_10_KG'");
+    }
+
+    private void upgradeLineItemConstraints(Connection conn) {
+        ensureNonNegativeWeightCheck(conn, "bill_items", "chk_bill_items_net_weight", "net_weight_kg");
+        ensureNonNegativeWeightCheck(conn, "customer_sale_items", "chk_sale_items_qty", "quantity_kg");
+    }
+
+    private void ensureNonNegativeWeightCheck(Connection conn, String tableName, String constraintName, String columnName) {
+        try {
+            String catalog = conn.getCatalog();
+            if (catalog == null || catalog.isBlank()) {
+                return;
+            }
+            String checkClause = null;
+            String sql = "SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS " +
+                         "WHERE CONSTRAINT_SCHEMA = ? AND CONSTRAINT_NAME = ?";
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, catalog);
+                ps.setString(2, constraintName);
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        checkClause = rs.getString("CHECK_CLAUSE");
+                    }
+                }
+            }
+            if (checkClause != null && !checkClause.contains(">=")) {
+                try (java.sql.Statement stmt = conn.createStatement()) {
+                    stmt.execute("ALTER TABLE `" + tableName + "` DROP CHECK `" + constraintName + "`");
+                    stmt.execute("ALTER TABLE `" + tableName + "` ADD CONSTRAINT `" + constraintName + "` CHECK (`" + columnName + "` >= 0.000)");
+                    LOGGER.info("Upgraded check constraint `" + constraintName + "` on `" + tableName + "` to allow >= 0.000");
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.WARNING, "Could not upgrade check constraint " + constraintName + " on " + tableName + ": " + e.getMessage());
+        }
     }
 
     private void ensureColumnExists(Connection conn, String tableName, String columnName, String columnDefinition) {

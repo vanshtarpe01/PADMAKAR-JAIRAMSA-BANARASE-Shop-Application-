@@ -19,11 +19,11 @@
         <VBox spacing="3.0" HBox.hgrow="ALWAYS">
             <HBox alignment="CENTER_LEFT" spacing="8.0">
                 <Label text="📄" style="-fx-font-size: 20px;"/>
-                <Label text="Farmer Payment Voucher / पेमेंट तपशील"
-                       style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                <Label text="Farmer Payment Voucher"
+                       style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
             </HBox>
             <Label text="View verified disbursement details, bill allocations, and advance tracking"
-                   style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                   style="-fx-font-size: 13px; -fx-text-fill: #64748b;"/>
         </VBox>
         <Label fx:id="lblPaymentNumberBadge" text="PAY-00000"
                style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0284c7; -fx-background-color: #e0f2fe; -fx-padding: 6px 14px; -fx-background-radius: 16px;"/>
@@ -31,7 +31,7 @@
 
     <!-- 1. Payment Summary Card -->
     <VBox spacing="12.0" styleClass="card">
-        <Label text="1. Payment Summary / पेमेंट तपशील" styleClass="card-title"/>
+        <Label text="1. Payment Summary" styleClass="card-title"/>
 
         <GridPane hgap="16.0" vgap="10.0">
             <columnConstraints>
@@ -62,27 +62,27 @@
                    style="-fx-font-size: 13px; -fx-text-fill: #1e293b;"/>
 
             <!-- Row 2: Farmer & Notes Labels -->
-            <Label text="Farmer (शेतकरी):" GridPane.rowIndex="2" GridPane.columnIndex="0"
-                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+            <Label text="Farmer:" GridPane.rowIndex="2" GridPane.columnIndex="0"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 13px;"/>
             <Label text="Village &amp; Mobile:" GridPane.rowIndex="2" GridPane.columnIndex="1"
-                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
-            <Label text="Notes / शेरा:" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.columnSpan="2"
-                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 13px;"/>
+            <Label text="Notes:" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.columnSpan="2"
+                   style="-fx-font-weight: bold; -fx-text-fill: #64748b; -fx-font-size: 13px;"/>
 
             <!-- Row 3: Farmer & Notes Values -->
             <Label fx:id="lblFarmerName" text="-" GridPane.rowIndex="3" GridPane.columnIndex="0"
-                   style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                   style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
             <Label fx:id="lblFarmerContact" text="-" GridPane.rowIndex="3" GridPane.columnIndex="1"
-                   style="-fx-font-size: 12px; -fx-text-fill: #475569;"/>
+                   style="-fx-font-size: 13px; -fx-text-fill: #475569;"/>
             <Label fx:id="lblNotes" text="-" GridPane.rowIndex="3" GridPane.columnIndex="2" GridPane.columnSpan="2"
-                   style="-fx-font-size: 12px; -fx-text-fill: #475569;" wrapText="true"/>
+                   style="-fx-font-size: 13px; -fx-text-fill: #475569;" wrapText="true"/>
         </GridPane>
     </VBox>
 
     <!-- 2. Bill Allocations Table Card -->
     <VBox spacing="8.0" VBox.vgrow="ALWAYS" styleClass="card">
         <HBox alignment="CENTER_LEFT" spacing="10.0">
-            <Label text="2. Bill Allocations / पट्टी जमा तपशील" styleClass="card-title" HBox.hgrow="ALWAYS"/>
+            <Label text="2. Bill Allocations" styleClass="card-title" HBox.hgrow="ALWAYS"/>
             <Label fx:id="lblAllocationsBadge" text="0 Bill(s) Allocated"
                    style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #475569; -fx-background-color: #f1f5f9; -fx-padding: 3px 8px; -fx-background-radius: 10px;"/>
         </HBox>
@@ -114,16 +114,16 @@
             </HBox>
             <Separator orientation="VERTICAL"/>
             <HBox spacing="6.0" alignment="CENTER_LEFT">
-                <Label text="Unallocated Farmer Advance (अनामत):" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #065f46;"/>
-                <Label fx:id="lblUnallocatedAdvance" text="₹ 0.00" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #059669;"/>
+                <Label text="Unallocated Farmer Advance:" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #065f46;"/>
+                <Label fx:id="lblUnallocatedAdvance" text="₹ 0.00" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #059669;"/>
             </HBox>
         </HBox>
     </VBox>
 
     <!-- Bottom Buttons -->
     <HBox spacing="12.0" alignment="CENTER_RIGHT">
-        <Button fx:id="btnPrintVoucher" text="🖨 Print Payment Voucher (व्हाऊचर प्रिंट)" onAction="#handlePrintVoucher"
-                styleClass="btn, btn-primary" prefHeight="38.0"/>
+        <Button fx:id="btnPrintVoucher" text="Print Payment Voucher" onAction="#handlePrintVoucher"
+                styleClass="btn, btn-primary" prefHeight="40.0"/>
         <Button fx:id="btnClose" text="Close" onAction="#handleClose"
                 styleClass="btn, btn-secondary" prefHeight="38.0" prefWidth="100.0"/>
     </HBox>

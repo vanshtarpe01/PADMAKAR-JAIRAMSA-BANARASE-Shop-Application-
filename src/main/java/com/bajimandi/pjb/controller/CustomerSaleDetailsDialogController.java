@@ -3,14 +3,10 @@ package com.bajimandi.pjb.controller;
 import com.bajimandi.pjb.model.CustomerSale;
 import com.bajimandi.pjb.model.CustomerSaleItem;
 import com.bajimandi.pjb.service.CustomerSalesService;
-import com.bajimandi.pjb.util.CurrencyFormatter;
-import com.bajimandi.pjb.util.DateTimeUtil;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 
 import java.util.Optional;
@@ -28,6 +24,7 @@ public class CustomerSaleDetailsDialogController {
     @FXML private Label lblStatusBadge;
     @FXML private Label lblPaymentStatusBadge;
     @FXML private Label lblCustomerSummary;
+    @FXML private Button btnRecordPayment;
     @FXML private Button btnCancelSale;
     @FXML private Button btnClose;
 
@@ -69,7 +66,15 @@ public class CustomerSaleDetailsDialogController {
     }
 
     private void setupItemsTable() {
-        colItemCommodity.setCellValueFactory(new PropertyValueFactory<>("commodityName"));
+        colItemCommodity.setCellValueFactory(cellData -> {
+            CustomerSaleItem item = cellData.getValue();
+            String comm = item.getCommodityDisplayName();
+            String cat = item.getCategoryDisplayName();
+            if (!cat.isBlank()) {
+                return new javafx.beans.property.SimpleStringProperty(comm + " - " + cat);
+            }
+            return new javafx.beans.property.SimpleStringProperty(comm);
+        });
 
         colItemQuantity.setCellValueFactory(cellData ->
                 new javafx.beans.property.SimpleStringProperty(cellData.getValue().getFormattedQuantity()));
@@ -115,14 +120,27 @@ public class CustomerSaleDetailsDialogController {
 
         if (sale.isFinalized()) {
             lblStatusBadge.setStyle("-fx-background-color: #dcfce7; -fx-text-fill: #15803d; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 4px;");
+            boolean canPay = !sale.isFullyPaid();
+            if (btnRecordPayment != null) {
+                btnRecordPayment.setVisible(canPay);
+                btnRecordPayment.setManaged(canPay);
+            }
             btnCancelSale.setVisible(true);
             btnCancelSale.setManaged(true);
         } else if (sale.isCancelled()) {
             lblStatusBadge.setStyle("-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 4px;");
+            if (btnRecordPayment != null) {
+                btnRecordPayment.setVisible(false);
+                btnRecordPayment.setManaged(false);
+            }
             btnCancelSale.setVisible(false);
             btnCancelSale.setManaged(false);
         } else {
             lblStatusBadge.setStyle("-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 4px;");
+            if (btnRecordPayment != null) {
+                btnRecordPayment.setVisible(false);
+                btnRecordPayment.setManaged(false);
+            }
             btnCancelSale.setVisible(false);
             btnCancelSale.setManaged(false);
         }
@@ -155,6 +173,32 @@ public class CustomerSaleDetailsDialogController {
         lblNetTotal.setText(sale.getFormattedNetTotal());
         lblAmountReceived.setText(sale.getFormattedAmountReceived());
         lblOutstandingAmount.setText(sale.getFormattedOutstandingAmount());
+    }
+
+    @FXML
+    private void handleRecordPayment() {
+        if (currentSale == null || currentSale.getCustomerId() == null) return;
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/com/bajimandi/pjb/view/fxml/customer-payment-form-dialog.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            CustomerPaymentController controller = loader.getController();
+            controller.preselectCustomerById(currentSale.getCustomerId());
+            controller.setOnSaveSuccess(saved -> {
+                loadSale(currentSaleId);
+                if (onStateChanged != null) onStateChanged.run();
+            });
+
+            Stage stage = new Stage();
+            stage.setTitle("Record Customer Payment (Internal)");
+            stage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+            StageManager.getInstance().configureModalStage(stage, root, 960, 710, 760, 560);
+            stage.showAndWait();
+        } catch (java.io.IOException e) {
+            LOGGER.log(Level.SEVERE, "Failed opening customer payment dialog", e);
+            new Alert(Alert.AlertType.ERROR, "Unable to open payment dialog: " + e.getMessage()).showAndWait();
+        }
     }
 
     @FXML

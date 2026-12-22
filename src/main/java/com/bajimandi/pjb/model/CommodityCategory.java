@@ -23,6 +23,10 @@ public class CommodityCategory {
     public CommodityCategory() {
     }
 
+    public CommodityCategory(Long commodityId, String categoryName, String marathiName, String description) {
+        this(commodityId, categoryName, marathiName, description, "ACTIVE");
+    }
+
     public CommodityCategory(Long commodityId, String categoryName, String marathiName, String description, String status) {
         this.commodityId = commodityId;
         this.categoryName = (categoryName != null) ? categoryName.trim() : null;
@@ -125,13 +129,10 @@ public class CommodityCategory {
     }
 
     /**
-     * Formats category for dropdown display: e.g. "Gavrani (गावऱाणी)" or "Gavrani".
+     * Formats category for display: e.g. "Gavrani (गावराणी)" or "Gavrani".
      */
     public String getDisplayName() {
-        if (marathiName != null && !marathiName.isBlank() && !marathiName.equals(categoryName)) {
-            return categoryName + " (" + marathiName + ")";
-        }
-        return (categoryName != null) ? categoryName : "";
+        return com.bajimandi.pjb.util.BilingualNameFormatter.format(categoryName, marathiName);
     }
 
     @Override

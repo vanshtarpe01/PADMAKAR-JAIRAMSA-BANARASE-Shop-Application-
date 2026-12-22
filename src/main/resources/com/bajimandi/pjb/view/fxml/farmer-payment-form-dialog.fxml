@@ -19,8 +19,8 @@
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
                     <HBox alignment="CENTER_LEFT" spacing="8.0">
                         <Label text="💳" style="-fx-font-size: 20px;"/>
-                        <Label fx:id="lblDialogTitle" text="Record Farmer Payment / शेतकरी पेमेंट नोंदणी"
-                               style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                        <Label fx:id="lblDialogTitle" text="Record Farmer Payment"
+                               style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
                     </HBox>
                     <Label fx:id="lblDialogSubtitle"
                            text="Disburse cash, UPI, or bank payments, manually allocate against bills, or record as advance"
@@ -37,7 +37,7 @@
 
             <!-- 1. Farmer Selection & Account Balance Card -->
             <VBox spacing="12.0" styleClass="card">
-                <Label text="1. Farmer Details &amp; Balance / शेतकरी व खाते शिल्लक" styleClass="card-title"/>
+                <Label text="1. Farmer Details &amp; Balance" styleClass="card-title"/>
 
                 <GridPane hgap="16.0" vgap="12.0">
                     <columnConstraints>
@@ -48,7 +48,7 @@
 
                     <!-- Select Farmer -->
                     <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
-                        <Label text="Select Farmer / शेतकरी निवडा: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                        <Label text="Select Farmer: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 14px;"/>
                         <ComboBox fx:id="cmbFarmer" prefHeight="36.0" maxWidth="Infinity"
                                   promptText="-- Search &amp; Select Active Farmer --"/>
                         <Label fx:id="lblFarmerContactInfo" text="No farmer selected"
@@ -75,7 +75,7 @@
 
             <!-- 2. Payment Details Card -->
             <VBox spacing="12.0" styleClass="card">
-                <Label text="2. Payment Details / पेमेंट तपशील" styleClass="card-title"/>
+                <Label text="2. Payment Details" styleClass="card-title"/>
 
                 <GridPane hgap="16.0" vgap="12.0">
                     <columnConstraints>
@@ -86,35 +86,35 @@
                     </columnConstraints>
 
                     <!-- Labels -->
-                    <Label text="Payment Date / दिनांक: *" GridPane.rowIndex="0" GridPane.columnIndex="0"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
-                    <Label text="Payment Amount (₹) / रक्कम: *" GridPane.rowIndex="0" GridPane.columnIndex="1"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                    <Label text="Payment Date: *" GridPane.rowIndex="0" GridPane.columnIndex="0"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 14px;"/>
+                    <Label text="Payment Amount (₹): *" GridPane.rowIndex="0" GridPane.columnIndex="1"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 14px;"/>
                     <Label text="Payment Mode: *" GridPane.rowIndex="0" GridPane.columnIndex="2"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 14px;"/>
                     <Label text="Reference / UTR / Cheque No:" GridPane.rowIndex="0" GridPane.columnIndex="3"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 14px;"/>
 
                     <!-- Inputs -->
-                    <DatePicker fx:id="dpPaymentDate" prefHeight="36.0" maxWidth="Infinity"
+                    <DatePicker fx:id="dpPaymentDate" prefHeight="38.0" maxWidth="Infinity"
                                 GridPane.rowIndex="1" GridPane.columnIndex="0"/>
 
-                    <TextField fx:id="txtPaymentAmount" promptText="e.g. 20000.00" prefHeight="36.0"
-                               style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-alignment: CENTER_RIGHT;"
+                    <TextField fx:id="txtPaymentAmount" promptText="e.g. 20000.00" prefHeight="38.0"
+                               style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-alignment: CENTER_RIGHT;"
                                GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-                    <ComboBox fx:id="cmbPaymentMode" prefHeight="36.0" maxWidth="Infinity"
+                    <ComboBox fx:id="cmbPaymentMode" prefHeight="38.0" maxWidth="Infinity"
                               GridPane.rowIndex="1" GridPane.columnIndex="2"/>
 
-                    <TextField fx:id="txtReferenceNumber" promptText="Optional: UPI UTR / IMPS / Cheque No" prefHeight="36.0"
-                               style="-fx-font-size: 12px;"
+                    <TextField fx:id="txtReferenceNumber" promptText="Optional: UPI UTR / IMPS / Cheque No" prefHeight="38.0"
+                               style="-fx-font-size: 14px;"
                                GridPane.rowIndex="1" GridPane.columnIndex="3"/>
 
                     <!-- Notes -->
-                    <Label text="Notes / Remarks (टीप):" GridPane.rowIndex="2" GridPane.columnIndex="0"
-                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12px;"/>
-                    <TextField fx:id="txtNotes" promptText="e.g. Paid in Mandi office, Advance for next lot" prefHeight="36.0"
-                               style="-fx-font-size: 12px;"
+                    <Label text="Notes / Remarks:" GridPane.rowIndex="2" GridPane.columnIndex="0"
+                           style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 14px;"/>
+                    <TextField fx:id="txtNotes" promptText="e.g. Paid in Mandi office, Advance for next lot" prefHeight="38.0"
+                               style="-fx-font-size: 14px;"
                                GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
                 </GridPane>
             </VBox>
@@ -123,16 +123,16 @@
             <VBox spacing="12.0" styleClass="card">
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
                     <VBox spacing="2.0" HBox.hgrow="ALWAYS">
-                        <Label text="3. Manual Bill Allocation / पावतीनुसार वाटप (पर्यायी)" styleClass="card-title"/>
+                        <Label text="3. Manual Bill Allocation (Optional)" styleClass="card-title"/>
                         <Label text="Specify how much of this payment applies to each finalized bill. Any unallocated balance remains as farmer advance."
                                style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
                     </VBox>
 
                     <!-- Quick Allocation Action Buttons -->
-                    <Button fx:id="btnQuickFIFO" text="⚡ Auto-allocate (Oldest First)" onAction="#handleQuickFIFO"
-                            style="-fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-font-size: 11px; -fx-cursor: hand; -fx-padding: 5px 12px;"/>
-                    <Button fx:id="btnClearAllocations" text="✕ Clear Allocations" onAction="#handleClearAllocations"
-                            style="-fx-background-color: transparent; -fx-text-fill: #ef4444; -fx-font-size: 11px; -fx-cursor: hand;"/>
+                    <Button fx:id="btnQuickFIFO" text="⚡ Auto-Allocate (Oldest First)" onAction="#handleQuickFIFO"
+                            style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 5px; -fx-font-size: 13px; -fx-cursor: hand; -fx-padding: 7px 14px;"/>
+                    <Button fx:id="btnClearAllocations" text="✕ Clear" onAction="#handleClearAllocations"
+                            style="-fx-background-color: transparent; -fx-text-fill: #ef4444; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;"/>
                 </HBox>
 
                 <!-- Eligible Bills Table -->
@@ -158,18 +158,18 @@
 
                 <!-- Payment Amount -->
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                    <Label text="PAYMENT AMOUNT (एकूण रक्कम)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
-                    <Label fx:id="lblTotalPaymentAmount" text="₹ 0.00" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
-                    <Label text="Cash / UPI / Bank disbursement" style="-fx-font-size: 10px; -fx-text-fill: #64748b;"/>
+                    <Label text="PAYMENT AMOUNT" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblTotalPaymentAmount" text="₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                    <Label text="Cash / UPI / Bank disbursement" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
                 </VBox>
 
                 <Separator orientation="VERTICAL" style="-fx-opacity: 0.6;"/>
 
                 <!-- Total Allocated -->
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                    <Label text="TOTAL ALLOCATED (पावतीला वाटप)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
-                    <Label fx:id="lblTotalAllocatedAmount" text="₹ 0.00" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2563eb;"/>
-                    <Label fx:id="lblAllocationsCount" text="0 Bills receiving payment" style="-fx-font-size: 10px; -fx-text-fill: #64748b;"/>
+                    <Label text="TOTAL ALLOCATED" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #64748b;"/>
+                    <Label fx:id="lblTotalAllocatedAmount" text="₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2563eb;"/>
+                    <Label fx:id="lblAllocationsCount" text="0 Bills receiving payment" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
                 </VBox>
 
                 <Separator orientation="VERTICAL" style="-fx-opacity: 0.6;"/>
@@ -177,9 +177,9 @@
                 <!-- Unallocated Advance -->
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS"
                       style="-fx-background-color: #eff6ff; -fx-padding: 8px 14px; -fx-background-radius: 6px; -fx-border-color: #bfdbfe; -fx-border-radius: 6px;">
-                    <Label text="UNALLOCATED ADVANCE (शेतकरी उचल)" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #1e40af;"/>
-                    <Label fx:id="lblUnallocatedAdvance" text="₹ 0.00" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #1d4ed8;"/>
-                    <Label text="Retained in farmer account as advance" style="-fx-font-size: 10px; -fx-text-fill: #3b82f6;"/>
+                    <Label text="UNALLOCATED ADVANCE" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #1e40af;"/>
+                    <Label fx:id="lblUnallocatedAdvance" text="₹ 0.00" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #1d4ed8;"/>
+                    <Label text="Retained in farmer account as advance" style="-fx-font-size: 12px; -fx-text-fill: #3b82f6;"/>
                 </VBox>
             </HBox>
 
@@ -188,10 +188,10 @@
                 <Pane HBox.hgrow="ALWAYS"/>
 
                 <Button fx:id="btnCancel" text="Cancel" onAction="#handleCancel"
-                        styleClass="btn, btn-secondary" prefWidth="110.0" prefHeight="38.0"/>
+                        styleClass="btn, btn-secondary" prefWidth="120.0" prefHeight="42.0"/>
 
-                <Button fx:id="btnSavePayment" text="Save Payment (पेमेंट नोंदवा) ✓" onAction="#handleSavePayment"
-                        styleClass="btn, btn-success" prefHeight="38.0" prefWidth="220.0"/>
+                <Button fx:id="btnSavePayment" text="Save Payment" onAction="#handleSavePayment"
+                        styleClass="btn, btn-success" prefHeight="42.0" prefWidth="180.0"/>
             </HBox>
 
         </VBox>

@@ -6,84 +6,59 @@
 
 <VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.bajimandi.pjb.controller.CommodityFormDialogController"
-      spacing="16.0" prefWidth="520.0"
+      spacing="16.0" prefWidth="540.0"
       style="-fx-background-color: #ffffff; -fx-padding: 24px;"
       stylesheets="@../css/main.css, @../css/components.css">
 
-    <!-- Header -->
     <VBox spacing="4.0">
-        <Label fx:id="lblDialogTitle" text="Add New Commodity / नवीन माल प्रकार"
-               style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
-        <Label fx:id="lblDialogSubtitle" text="Enter agricultural produce details, Marathi name, and standard unit"
-               style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+        <Label fx:id="lblDialogTitle" text="New Commodity"
+               style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+        <Label fx:id="lblDialogSubtitle" text="Enter English name, Marathi name, and unit of measure"
+               style="-fx-font-size: 15px; -fx-text-fill: #64748b;"/>
     </VBox>
 
     <Separator style="-fx-opacity: 0.6;"/>
 
-    <!-- Error / Validation Banner -->
     <VBox fx:id="bannerError" managed="false" visible="false" spacing="4.0"
           style="-fx-background-color: #fef2f2; -fx-border-color: #fca5a5; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 10px 14px;">
         <Label fx:id="lblErrorMessage" text="Validation error" wrapText="true"
-               style="-fx-text-fill: #b91c1c; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+               style="-fx-text-fill: #b91c1c; -fx-font-size: 15px; -fx-font-weight: bold;"/>
     </VBox>
 
-    <!-- Form Fields Grid -->
-    <GridPane hgap="14.0" vgap="14.0">
-        <columnConstraints>
-            <ColumnConstraints minWidth="130.0" prefWidth="140.0"/>
-            <ColumnConstraints hgrow="ALWAYS"/>
-        </columnConstraints>
-
-        <!-- Commodity Name -->
-        <Label text="Commodity Name: *" GridPane.rowIndex="0" GridPane.columnIndex="0"
-               style="-fx-font-weight: bold; -fx-text-fill: #334155;"/>
-        <VBox spacing="2.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
-            <TextField fx:id="txtCommodityName" promptText="e.g. Soybean, Wheat, Gram, Onion"
-                       style="-fx-pref-height: 36px; -fx-font-size: 13px;"/>
+    <VBox spacing="12.0">
+        <VBox spacing="4.0">
+            <Label text="English Name *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+            <TextField fx:id="txtCommodityName" promptText="e.g. Brinjal, Tomato, Onion"/>
         </VBox>
 
-        <!-- Marathi / Local Name -->
-        <Label text="Marathi Name:" GridPane.rowIndex="1" GridPane.columnIndex="0"
-               style="-fx-font-weight: bold; -fx-text-fill: #334155;"/>
-        <VBox spacing="2.0" GridPane.rowIndex="1" GridPane.columnIndex="1">
-            <TextField fx:id="txtMarathiName" promptText="e.g. सोयाबीन, गहू, हरभरा, कांदा"
-                       style="-fx-pref-height: 36px; -fx-font-size: 13px;"/>
+        <VBox spacing="4.0">
+            <Label text="Marathi Name" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+            <TextField fx:id="txtMarathiName" promptText="e.g. वांगे, टोमॅटो, कांदा"/>
         </VBox>
 
-        <!-- Unit of Measure -->
-        <Label text="Unit of Measure: *" GridPane.rowIndex="2" GridPane.columnIndex="0"
-               style="-fx-font-weight: bold; -fx-text-fill: #334155;"/>
-        <VBox spacing="2.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
-            <ComboBox fx:id="cmbUnit" editable="true" promptText="Select or type unit"
-                      maxWidth="Infinity" style="-fx-pref-height: 36px; -fx-font-size: 13px;"/>
-        </VBox>
+        <HBox spacing="14.0">
+            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                <Label text="Unit of Measure *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                <ComboBox fx:id="cmbUnit" editable="true" promptText="Select unit" maxWidth="Infinity"/>
+            </VBox>
 
-        <!-- Description -->
-        <Label text="Description / Notes:" GridPane.rowIndex="3" GridPane.columnIndex="0"
-               style="-fx-font-weight: bold; -fx-text-fill: #334155;" GridPane.valignment="TOP"/>
-        <VBox spacing="2.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
-            <TextArea fx:id="txtDescription" promptText="Optional produce description or quality notes"
-                      prefRowCount="3" wrapText="true" style="-fx-font-size: 13px;"/>
-        </VBox>
-
-        <!-- Status -->
-        <Label text="Status:" GridPane.rowIndex="4" GridPane.columnIndex="0"
-               style="-fx-font-weight: bold; -fx-text-fill: #334155;"/>
-        <HBox spacing="12.0" alignment="CENTER_LEFT" GridPane.rowIndex="4" GridPane.columnIndex="1">
-            <ComboBox fx:id="cmbStatus" prefWidth="140.0" style="-fx-pref-height: 36px;"/>
-            <Label text="(Only ACTIVE items can be billed)" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                <Label text="Status" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                <ComboBox fx:id="cmbStatus" maxWidth="Infinity"/>
+            </VBox>
         </HBox>
-    </GridPane>
+
+        <VBox spacing="4.0">
+            <Label text="Notes (Optional)" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+            <TextArea fx:id="txtDescription" promptText="Optional quality or description notes" prefRowCount="2" wrapText="true"/>
+        </VBox>
+    </VBox>
 
     <Separator style="-fx-opacity: 0.6;"/>
 
-    <!-- Bottom Actions -->
     <HBox spacing="12.0" alignment="CENTER_RIGHT">
-        <Button fx:id="btnCancel" text="Cancel" onAction="#handleCancel"
-                styleClass="btn, btn-secondary" prefHeight="36.0" prefWidth="100.0"/>
-        <Button fx:id="btnSave" text="Save Commodity" onAction="#handleSave"
-                styleClass="btn, btn-success" prefHeight="36.0" prefWidth="140.0"/>
+        <Button fx:id="btnCancel" text="Cancel" onAction="#handleCancel" styleClass="btn, btn-secondary"/>
+        <Button fx:id="btnSave" text="Save Commodity" onAction="#handleSave" styleClass="btn, btn-success"/>
     </HBox>
 
 </VBox>
-

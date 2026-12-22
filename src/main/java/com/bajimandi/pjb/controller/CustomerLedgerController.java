@@ -6,7 +6,7 @@ import com.bajimandi.pjb.model.CustomerLedgerStatement;
 import com.bajimandi.pjb.service.CustomerLedgerService;
 import com.bajimandi.pjb.service.CustomerService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
-import javafx.application.Platform;
+import com.bajimandi.pjb.util.SearchableComboBoxSupport;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -15,7 +15,6 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
-import javafx.util.StringConverter;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -37,6 +36,8 @@ public class CustomerLedgerController {
     @FXML private DatePicker dpToDate;
     @FXML private ComboBox<String> cmbTransactionType;
     @FXML private Button btnLoadLedger;
+    @FXML private Button btnRecordPayment;
+    @FXML private Button btnPaymentHistory;
     @FXML private Button btnResetFilters;
 
     @FXML private HBox boxCustomerDetails;
@@ -82,28 +83,27 @@ public class CustomerLedgerController {
     }
 
     private void setupCustomerDropdown() {
-        cmbCustomer.setItems(customerList);
-        cmbCustomer.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Customer c) {
-                if (c == null) return "";
-                String firm = (c.getBusinessName() != null && !c.getBusinessName().isBlank()) ? " [" + c.getBusinessName() + "]" : "";
-                String village = (c.getVillage() != null && !c.getVillage().isBlank()) ? " (" + c.getVillage() + ")" : "";
-                return c.getName() + firm + village + " [" + c.getCustomerCode() + "]";
-            }
-
-            @Override
-            public Customer fromString(String string) {
-                return null;
-            }
-        });
+        SearchableComboBoxSupport.install(
+                cmbCustomer,
+                customerList,
+                c -> {
+                    String firm = (c.getBusinessName() != null && !c.getBusinessName().isBlank()) ? " [" + c.getBusinessName() + "]" : "";
+                    String village = (c.getVillage() != null && !c.getVillage().isBlank()) ? " (" + c.getVillage() + ")" : "";
+                    return c.getName() + firm + village + " [" + c.getCustomerCode() + "]";
+                },
+                c -> String.join(" ",
+                        c.getName() != null ? c.getName() : "",
+                        c.getBusinessName() != null ? c.getBusinessName() : "",
+                        c.getVillage() != null ? c.getVillage() : "",
+                        c.getCustomerCode() != null ? c.getCustomerCode() : "")
+        );
 
         cmbCustomer.valueProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
                 String village = newVal.getVillage() != null ? newVal.getVillage() : "N/A";
                 String mobile = (newVal.getMobile() != null && !newVal.getMobile().isBlank()) ? newVal.getMobile() : "No Mobile";
                 String firm = (newVal.getBusinessName() != null && !newVal.getBusinessName().isBlank()) ? " | Business: " + newVal.getBusinessName() : "";
-                String limit = (newVal.getCreditLimit() != null && newVal.getCreditLimit().compareTo(java.math.BigDecimal.ZERO) > 0)
+                String limit = (newVal.getCreditLimit() != null && newVal.getCreditLimit().compareTo(java.math.BigDecimal.ZERO) >= 0)
                         ? " | Credit Limit: " + CurrencyFormatter.formatRupees(newVal.getCreditLimit()) : " | Credit Limit: Unlimited";
                 lblCustomerDetails.setText(String.format("Customer: %s [%s] | Village: %s | Mobile: %s%s%s",
                         newVal.getName(), newVal.getCustomerCode(), village, mobile, firm, limit));
@@ -146,18 +146,19 @@ public class CustomerLedgerController {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || getIndex() >= getTableView().getItems().size()) {
+                TableRow<CustomerLedgerEntry> row = getTableRow();
+                CustomerLedgerEntry entry = (row != null) ? row.getItem() : null;
+                if (empty || entry == null) {
                     setGraphic(null);
                 } else {
-                    CustomerLedgerEntry entry = getTableView().getItems().get(getIndex());
                     if (entry.isSale()) {
-                        badge.setText("SALE (विक्री)");
-                        badge.setStyle("-fx-background-color: #fef3c7; -fx-text-fill: #92400e; -fx-padding: 3px 8px; -fx-background-radius: 4px; -fx-font-size: 10px; -fx-font-weight: bold;");
+                        badge.setText("SALE");
+                        badge.setStyle("-fx-background-color: #fef3c7; -fx-text-fill: #92400e; -fx-padding: 3px 8px; -fx-background-radius: 4px; -fx-font-size: 11px; -fx-font-weight: bold;");
                     } else if (entry.isPayment()) {
-                        badge.setText("PAYMENT (जमा)");
-                        badge.setStyle("-fx-background-color: #dcfce7; -fx-text-fill: #15803d; -fx-padding: 3px 8px; -fx-background-radius: 4px; -fx-font-size: 10px; -fx-font-weight: bold;");
+                        badge.setText("PAYMENT");
+                        badge.setStyle("-fx-background-color: #dcfce7; -fx-text-fill: #15803d; -fx-padding: 3px 8px; -fx-background-radius: 4px; -fx-font-size: 11px; -fx-font-weight: bold;");
                     } else if (entry.isOpeningBalance()) {
-                        badge.setText("OPENING (सुरुवात)");
+                        badge.setText("OPENING");
                         badge.setStyle("-fx-background-color: #e0f2fe; -fx-text-fill: #0369a1; -fx-padding: 3px 8px; -fx-background-radius: 4px; -fx-font-size: 10px; -fx-font-weight: bold;");
                     } else {
                         badge.setText(entry.getTransactionType());
@@ -190,7 +191,16 @@ public class CustomerLedgerController {
         }
     }
 
+    private final java.util.concurrent.atomic.AtomicLong ledgerLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
+
+    public void refreshOnShow() {
+        loadCustomersAsync();
+    }
+
     private void loadCustomersAsync() {
+        Customer prev = cmbCustomer != null ? cmbCustomer.getValue() : null;
+        Long desiredId = pendingSelectCustomerId != null ? pendingSelectCustomerId : (prev != null ? prev.getId() : null);
+
         Task<List<Customer>> task = new Task<>() {
             @Override
             protected List<Customer> call() {
@@ -199,20 +209,25 @@ public class CustomerLedgerController {
         };
 
         task.setOnSucceeded(evt -> {
-            customerList.clear();
-            customerList.addAll(task.getValue());
+            customerList.setAll(task.getValue());
             LOGGER.info("Loaded " + customerList.size() + " customers for ledger view.");
-            if (pendingSelectCustomerId != null) {
+            if (desiredId != null) {
+                pendingSelectCustomerId = desiredId;
                 applyPendingCustomerSelection();
+                if (cmbCustomer.getValue() != null) {
+                    loadLedgerStatementAsync();
+                }
             }
         });
 
         task.setOnFailed(evt -> {
             LOGGER.log(Level.SEVERE, "Failed loading customers for ledger: ", task.getException());
-            lblTablePlaceholder.setText("Error loading customers: " + task.getException().getMessage());
+            lblTablePlaceholder.setText(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(task.getException(), "loading customers"));
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "cust-ledger-customers");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
@@ -229,6 +244,16 @@ public class CustomerLedgerController {
 
         LocalDate from = dpFromDate.getValue();
         LocalDate to = dpToDate.getValue();
+        if (from != null && to != null && from.isAfter(to)) {
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
+            alert.setTitle("Invalid Date Range");
+            alert.setHeaderText("From Date cannot be after To Date");
+            alert.setContentText("Please choose a valid From Date and To Date.");
+            alert.showAndWait();
+            return;
+        }
+
+        final long seq = ledgerLoadSeq.incrementAndGet();
         String type = cmbTransactionType.getValue();
 
         Task<CustomerLedgerStatement> task = new Task<>() {
@@ -239,16 +264,20 @@ public class CustomerLedgerController {
         };
 
         task.setOnSucceeded(evt -> {
+            if (ledgerLoadSeq.get() != seq) return;
             CustomerLedgerStatement stmt = task.getValue();
             populateStatement(stmt);
         });
 
         task.setOnFailed(evt -> {
+            if (ledgerLoadSeq.get() != seq) return;
             LOGGER.log(Level.SEVERE, "Failed generating customer ledger statement: ", task.getException());
-            lblTablePlaceholder.setText("Error generating ledger statement: " + task.getException().getMessage());
+            lblTablePlaceholder.setText(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(task.getException(), "generating customer ledger"));
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "cust-ledger-generate");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void populateStatement(CustomerLedgerStatement stmt) {
@@ -289,6 +318,46 @@ public class CustomerLedgerController {
         cmbTransactionType.setValue("ALL");
         if (cmbCustomer.getValue() != null) {
             loadLedgerStatementAsync();
+        }
+    }
+
+    @FXML
+    private void handleRecordPayment() {
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/com/bajimandi/pjb/view/fxml/customer-payment-form-dialog.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            CustomerPaymentController controller = loader.getController();
+            Customer selected = cmbCustomer != null ? cmbCustomer.getValue() : null;
+            if (selected != null) {
+                controller.preselectCustomer(selected);
+            }
+            controller.setOnSaveSuccess(saved -> {
+                loadCustomersAsync();
+                if (cmbCustomer.getValue() != null) {
+                    loadLedgerStatementAsync();
+                }
+            });
+
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setTitle("Record Customer Payment (Internal)");
+            stage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+            StageManager.getInstance().configureModalStage(stage, root, 960, 710, 760, 560);
+            stage.showAndWait();
+        } catch (java.io.IOException e) {
+            LOGGER.log(Level.SEVERE, "Failed opening customer payment dialog: " + e.getMessage(), e);
+            new Alert(Alert.AlertType.ERROR, "Unable to open payment dialog: " + e.getMessage()).showAndWait();
+        }
+    }
+
+    @FXML
+    private void handleOpenPaymentHistory() {
+        Customer selected = cmbCustomer != null ? cmbCustomer.getValue() : null;
+        if (selected != null && selected.getId() != null) {
+            NavigationManager.getInstance().navigateToCustomerPayments(selected.getId());
+        } else {
+            NavigationManager.getInstance().navigateTo(ViewType.CUSTOMER_PAYMENTS);
         }
     }
 }

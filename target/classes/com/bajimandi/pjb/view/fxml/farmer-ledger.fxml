@@ -20,7 +20,7 @@
         <HBox spacing="12.0" alignment="CENTER_LEFT">
             <!-- Farmer Selector (Mandatory) -->
             <VBox spacing="3.0">
-                <Label text="Farmer / शेतकरी: *" style="-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: #475569;"/>
+                <Label text="Farmer: *" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #334155;"/>
                 <ComboBox fx:id="cmbFarmer" prefWidth="280.0" prefHeight="36.0"
                           promptText="-- Select Farmer --"/>
             </VBox>
@@ -128,16 +128,16 @@
                        style="-fx-text-fill: #64748b; -fx-font-size: 13px;"/>
             </placeholder>
             <columns>
-                <TableColumn fx:id="colDate" text="Date / दिनांक" prefWidth="95.0"/>
+                <TableColumn fx:id="colDate" text="Date" prefWidth="95.0"/>
                 <TableColumn fx:id="colType" text="Type" prefWidth="90.0"
                              style="-fx-alignment: CENTER;"/>
                 <TableColumn fx:id="colRefNo" text="Ref / Bill No" prefWidth="120.0"/>
-                <TableColumn fx:id="colDescription" text="Particulars / तपशील" prefWidth="250.0"/>
-                <TableColumn fx:id="colDebit" text="Debit (देणे +)" prefWidth="130.0"
+                <TableColumn fx:id="colDescription" text="Particulars" prefWidth="250.0"/>
+                <TableColumn fx:id="colDebit" text="Debit (Payable +)" prefWidth="130.0"
                              style="-fx-alignment: CENTER-RIGHT;"/>
-                <TableColumn fx:id="colCredit" text="Credit (जमा -)" prefWidth="130.0"
+                <TableColumn fx:id="colCredit" text="Credit (Paid -)" prefWidth="130.0"
                              style="-fx-alignment: CENTER-RIGHT;"/>
-                <TableColumn fx:id="colRunningBalance" text="Payable Balance (शिल्लक)" prefWidth="150.0"
+                <TableColumn fx:id="colRunningBalance" text="Payable Balance" prefWidth="150.0"
                              style="-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold;"/>
             </columns>
             <columnResizePolicy>

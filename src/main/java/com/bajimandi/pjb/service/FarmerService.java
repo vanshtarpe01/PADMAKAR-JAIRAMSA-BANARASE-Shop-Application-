@@ -4,7 +4,6 @@ import com.bajimandi.pjb.dao.AuditLogDAO;
 import com.bajimandi.pjb.dao.AuditLogDAOImpl;
 import com.bajimandi.pjb.dao.FarmerDao;
 import com.bajimandi.pjb.dao.FarmerDaoImpl;
-import com.bajimandi.pjb.exception.AppException;
 import com.bajimandi.pjb.model.AuditLog;
 import com.bajimandi.pjb.model.Farmer;
 import com.bajimandi.pjb.model.FarmerFinancialSummary;

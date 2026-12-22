@@ -32,9 +32,11 @@ ALTER TABLE `bill_items`
     ADD CONSTRAINT `chk_bill_items_bag_count`
         CHECK (`bag_count` >= 0),
     ADD CONSTRAINT `chk_bill_items_net_weight`
-        CHECK (`net_weight_kg` > 0.000),
+        CHECK (`net_weight_kg` >= 0.000),
     ADD CONSTRAINT `chk_bill_items_rate`
         CHECK (`rate_per_10kg` >= 0.00),
+    ADD CONSTRAINT `chk_bill_items_rate_unit`
+        CHECK (`rate_unit` IN ('PER_10_KG', 'PER_BAG', 'PER_KG')),
     ADD CONSTRAINT `chk_bill_items_line_total`
         CHECK (`line_total` >= 0.00);
 
@@ -73,10 +75,14 @@ ALTER TABLE `customer_sales`
         CHECK (`net_total` >= 0.00);
 
 ALTER TABLE `customer_sale_items`
+    ADD CONSTRAINT `chk_sale_items_bag_count`
+        CHECK (`bag_count` >= 0),
     ADD CONSTRAINT `chk_sale_items_qty`
-        CHECK (`quantity_kg` > 0.000),
+        CHECK (`quantity_kg` >= 0.000),
     ADD CONSTRAINT `chk_sale_items_rate`
         CHECK (`rate_per_10kg` >= 0.00),
+    ADD CONSTRAINT `chk_sale_items_rate_unit`
+        CHECK (`rate_unit` IN ('PER_10_KG', 'PER_BAG', 'PER_KG')),
     ADD CONSTRAINT `chk_sale_items_line_total`
         CHECK (`line_total` >= 0.00);
 

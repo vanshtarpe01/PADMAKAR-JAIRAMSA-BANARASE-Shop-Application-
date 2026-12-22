@@ -193,7 +193,8 @@ public class FarmerBillingService {
 
             try {
                 if (bill.getId() == null) {
-                    if (bill.getBillNo() == null || bill.getBillNo().isBlank()) {
+                    if (bill.getBillNo() == null || bill.getBillNo().isBlank()
+                            || farmerBillDAO.existsByBillNo(bill.getBillNo(), null)) {
                         bill.setBillNo(generateNextBillNumber(conn, bill.getBillDate()));
                     }
                     bill.setStatus("FINALIZED");
@@ -223,10 +224,13 @@ public class FarmerBillingService {
                     billExpenseDAO.saveAll(conn, bill.getId(), bill.getExpenses());
                 }
 
-                // Audit log
+                conn.commit();
+
+                // Audit log after commit so failed transactions do not leave orphan audit records
                 Long currentUserId = UserSession.getInstance().getUserId();
+                String safeBillNo = bill.getBillNo() != null ? bill.getBillNo().replace("\"", "\\\"") : "";
                 String newJson = String.format("{\"billNo\":\"%s\",\"farmerId\":%d,\"gross\":%.2f,\"expenses\":%.2f,\"netPayable\":%.2f,\"status\":\"FINALIZED\"}",
-                        bill.getBillNo(), bill.getFarmerId(), bill.getGrossTotal().doubleValue(),
+                        safeBillNo, bill.getFarmerId(), bill.getGrossTotal().doubleValue(),
                         bill.getExpenseTotal().doubleValue(), bill.getNetPayable().doubleValue());
 
                 auditLogDAO.log(new AuditLog(currentUserId, "BILL_FINALIZED", MODULE_NAME,
@@ -234,7 +238,6 @@ public class FarmerBillingService {
                         "{\"status\":\"DRAFT\"}", newJson,
                         "Finalized mandi bill #" + bill.getBillNo() + " for Net Payable ₹ " + bill.getNetPayable()));
 
-                conn.commit();
                 LOGGER.info("Bill finalized successfully: #" + bill.getBillNo() + " for Farmer ID: " + bill.getFarmerId());
                 return bill;
 
@@ -304,16 +307,19 @@ public class FarmerBillingService {
 
                 farmerBillDAO.update(conn, bill);
 
+                conn.commit();
+
                 Long currentUserId = UserSession.getInstance().getUserId();
-                String desc = "Cancelled Bill #" + bill.getBillNo() + ". Reason: " + cancellationReason.trim();
+                String cleanReason = cancellationReason.trim();
+                String escapedReason = cleanReason.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
+                String desc = "Cancelled Bill #" + bill.getBillNo() + ". Reason: " + cleanReason;
 
                 auditLogDAO.log(new AuditLog(currentUserId, "BILL_CANCELLED", MODULE_NAME,
                         String.valueOf(bill.getId()),
                         "{\"status\":\"FINALIZED\",\"netPayable\":" + bill.getNetPayable() + "}",
-                        "{\"status\":\"CANCELLED\",\"reason\":\"" + cancellationReason.trim() + "\"}",
+                        "{\"status\":\"CANCELLED\",\"reason\":\"" + escapedReason + "\"}",
                         desc));
 
-                conn.commit();
                 LOGGER.info("Bill #" + bill.getBillNo() + " cancelled successfully.");
                 return true;
 

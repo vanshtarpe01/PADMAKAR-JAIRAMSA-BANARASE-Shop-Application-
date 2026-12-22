@@ -67,4 +67,18 @@ class PdfFormattingUtilTest {
         assertNotNull(PdfFormattingUtil.FONT_TABLE_HEADER);
         assertNotNull(PdfFormattingUtil.FONT_TABLE_REGULAR);
     }
+
+    @Test
+    @DisplayName("Should embed bundled Noto Sans and Noto Sans Devanagari fonts with OpenType shaping")
+    void testBundledUnicodeAndDevanagariShaping() {
+        assertTrue(PdfFormattingUtil.isUnicodeSupported(),
+                "Both Latin (Noto Sans) and Devanagari (Noto Sans Devanagari) fonts must use IDENTITY_H Unicode encoding");
+        assertTrue(PdfFormattingUtil.isDevanagariShapingSupported(),
+                "OpenPDF LayoutProcessor must be enabled for proper Marathi conjuncts/matras");
+
+        var phrase = PdfFormattingUtil.createMixedPhrase("Brinjal (वांगे) - ₹ 240.00", PdfFormattingUtil.FONT_TABLE_REGULAR);
+        assertNotNull(phrase);
+        assertTrue(phrase.size() >= 3, "Mixed English + Marathi + English string should split into Latin and Devanagari chunks");
+        assertEquals("Brinjal (वांगे) - ₹ 240.00", phrase.getContent());
+    }
 }

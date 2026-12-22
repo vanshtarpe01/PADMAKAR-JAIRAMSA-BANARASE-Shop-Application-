@@ -50,11 +50,11 @@ public class FarmerPaymentReportPdfService {
 
         document.open();
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER PAYMENTS REPORT (शेतकरी देयके अहवाल)", filterText, dateRangeText));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER PAYMENTS REPORT", filterText, dateRangeText));
 
         float[] widths = {12f, 10f, 26f, 10f, 14f, 14f, 14f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Pay No", "Date", "Farmer (शेतकरी)", "Mode", "Disbursed Amt", "Allocated to Bills", "Farmer Advance");
+                .addHeaders("Pay No", "Date", "Farmer Name", "Mode", "Disbursed Amt", "Allocated to Bills", "Farmer Advance");
 
         if (rows == null || rows.isEmpty()) {
             table.addEmptyNotice("No farmer payment records found matching the criteria.");

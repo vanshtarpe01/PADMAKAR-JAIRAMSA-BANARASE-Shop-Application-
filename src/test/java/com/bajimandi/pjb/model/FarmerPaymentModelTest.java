@@ -49,6 +49,18 @@ class FarmerPaymentModelTest {
     }
 
     @Test
+    @DisplayName("FarmerPayment uses SQL totalAllocatedSummary when detail allocation list is omitted in search")
+    void testFarmerPaymentSummaryAllocationFallback() {
+        FarmerPayment payment = new FarmerPayment();
+        payment.setPaymentId(21L);
+        payment.setAmount(new BigDecimal("8000.00"));
+        payment.setTotalAllocatedSummary(new BigDecimal("7657.00"));
+
+        assertEquals(new BigDecimal("7657.00"), payment.getAllocatedAmount());
+        assertEquals(new BigDecimal("343.00"), payment.getUnallocatedAdvance());
+    }
+
+    @Test
     @DisplayName("PaymentAllocation formatted strings and helpers")
     void testPaymentAllocationModel() {
         PaymentAllocation alloc = new PaymentAllocation();

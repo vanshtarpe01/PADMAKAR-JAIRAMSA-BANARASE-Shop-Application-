@@ -26,6 +26,26 @@ public class BajimandiApplication extends Application {
         LOGGER.info("Initializing Bajimandi Dalal Management System core components...");
         AppConfig config = AppConfig.getInstance();
         LOGGER.info("Configured Application: " + config.getAppName() + " v" + config.getAppVersion());
+
+        // Load bundled Noto Sans (Latin) and Noto Sans Devanagari (Marathi) fonts into JavaFX Font registry
+        String[] bundledFonts = {
+                "/fonts/NotoSans-Regular.ttf",
+                "/fonts/NotoSans-Bold.ttf",
+                "/fonts/NotoSansDevanagari-Regular.ttf",
+                "/fonts/NotoSansDevanagari-Bold.ttf"
+        };
+        for (String fontPath : bundledFonts) {
+            try (InputStream fontStream = getClass().getResourceAsStream(fontPath)) {
+                if (fontStream != null) {
+                    javafx.scene.text.Font font = javafx.scene.text.Font.loadFont(fontStream, 15);
+                    if (font != null) {
+                        LOGGER.info("Registered bundled font: " + font.getFamily() + " (" + font.getName() + ")");
+                    }
+                }
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, "Could not load bundled font " + fontPath + ": " + e.getMessage());
+            }
+        }
     }
 
     @Override

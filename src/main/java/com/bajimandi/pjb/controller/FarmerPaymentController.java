@@ -2,12 +2,9 @@ package com.bajimandi.pjb.controller;
 
 import com.bajimandi.pjb.model.Farmer;
 import com.bajimandi.pjb.model.FarmerPayment;
-import com.bajimandi.pjb.model.PaymentAllocation;
 import com.bajimandi.pjb.service.FarmerPaymentService;
 import com.bajimandi.pjb.service.FarmerService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
-import com.bajimandi.pjb.util.DateTimeUtil;
-import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -19,7 +16,6 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
@@ -27,7 +23,6 @@ import javafx.util.StringConverter;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -97,7 +92,7 @@ public class FarmerPaymentController {
         // Mode filter
         cmbModeFilter.setItems(FXCollections.observableArrayList("All Modes", "CASH", "UPI", "BANK"));
         cmbModeFilter.setValue("All Modes");
-        cmbModeFilter.setOnAction(e -> loadPaymentsAsync());
+        cmbModeFilter.setOnAction(e -> { if (!isResettingFilters) loadPaymentsAsync(); });
 
         // Sort By filter
         cmbSortBy.setItems(FXCollections.observableArrayList(
@@ -108,15 +103,23 @@ public class FarmerPaymentController {
                 "Payment Number (A-Z)"
         ));
         cmbSortBy.setValue("Newest Date First");
-        cmbSortBy.setOnAction(e -> loadPaymentsAsync());
+        cmbSortBy.setOnAction(e -> { if (!isResettingFilters) loadPaymentsAsync(); });
 
         // Date pickers
-        dpFromDate.valueProperty().addListener((obs, oldV, newV) -> loadPaymentsAsync());
-        dpToDate.valueProperty().addListener((obs, oldV, newV) -> loadPaymentsAsync());
+        dpFromDate.valueProperty().addListener((obs, oldV, newV) -> { if (!isResettingFilters) loadPaymentsAsync(); });
+        dpToDate.valueProperty().addListener((obs, oldV, newV) -> { if (!isResettingFilters) loadPaymentsAsync(); });
 
         // Debounced search text listener
+        searchDebounce = new javafx.animation.PauseTransition(javafx.util.Duration.millis(260));
+        searchDebounce.setOnFinished(e -> loadPaymentsAsync());
         txtSearch.textProperty().addListener((obs, oldV, newV) -> {
             btnClearSearch.setVisible(newV != null && !newV.isEmpty());
+            if (!isResettingFilters) {
+                searchDebounce.playFromStart();
+            }
+        });
+        txtSearch.setOnAction(e -> {
+            searchDebounce.stop();
             loadPaymentsAsync();
         });
         btnClearSearch.setVisible(false);
@@ -137,8 +140,12 @@ public class FarmerPaymentController {
             }
         });
 
-        cmbFarmerFilter.setOnAction(e -> loadPaymentsAsync());
+        cmbFarmerFilter.setOnAction(e -> { if (!isResettingFilters) loadPaymentsAsync(); });
     }
+
+    private final java.util.concurrent.atomic.AtomicLong paymentsLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
+    private boolean isResettingFilters = false;
+    private javafx.animation.PauseTransition searchDebounce;
 
     private void setupTableColumns() {
         colPaymentNo.setCellValueFactory(data -> new SimpleStringProperty(
@@ -255,7 +262,15 @@ public class FarmerPaymentController {
         tblPayments.setItems(paymentsList);
     }
 
+    public void refreshOnShow() {
+        loadActiveFarmersAsync();
+        loadPaymentsAsync();
+    }
+
     private void loadActiveFarmersAsync() {
+        Farmer prev = cmbFarmerFilter != null ? cmbFarmerFilter.getValue() : null;
+        Long prevId = prev != null ? prev.getId() : null;
+
         Task<List<Farmer>> task = new Task<>() {
             @Override
             protected List<Farmer> call() throws Exception {
@@ -264,22 +279,41 @@ public class FarmerPaymentController {
         };
 
         task.setOnSucceeded(e -> {
-            activeFarmers.clear();
-            Farmer allOption = new Farmer();
-            allOption.setId(null);
-            allOption.setFullName("All Farmers");
-            activeFarmers.add(allOption);
-            activeFarmers.addAll(task.getValue());
+            isResettingFilters = true;
+            try {
+                activeFarmers.clear();
+                Farmer allOption = new Farmer();
+                allOption.setId(null);
+                allOption.setFullName("All Farmers");
+                activeFarmers.add(allOption);
+                activeFarmers.addAll(task.getValue());
 
-            cmbFarmerFilter.setItems(activeFarmers);
-            cmbFarmerFilter.setValue(allOption);
+                cmbFarmerFilter.setItems(activeFarmers);
+                Farmer match = allOption;
+                if (prevId != null) {
+                    match = activeFarmers.stream().filter(f -> java.util.Objects.equals(f.getId(), prevId)).findFirst().orElse(allOption);
+                }
+                cmbFarmerFilter.setValue(match);
+            } finally {
+                isResettingFilters = false;
+            }
         });
 
         task.setOnFailed(e -> LOGGER.log(Level.WARNING, "Failed to load active farmers: " + task.getException().getMessage()));
-        new Thread(task).start();
+        Thread t = new Thread(task, "farmer-payments-farmers");
+        t.setDaemon(true);
+        t.start();
     }
 
     public void loadPaymentsAsync() {
+        LocalDate fromDate = dpFromDate != null ? dpFromDate.getValue() : null;
+        LocalDate toDate = dpToDate != null ? dpToDate.getValue() : null;
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            showAlert(Alert.AlertType.WARNING, "Invalid Date Range", "From Date cannot be after To Date.");
+            return;
+        }
+
+        final long seq = paymentsLoadSeq.incrementAndGet();
         String search = txtSearch != null ? txtSearch.getText() : null;
         String modeStr = cmbModeFilter != null ? cmbModeFilter.getValue() : "All Modes";
         String mode = ("All Modes".equals(modeStr) || modeStr == null) ? null : modeStr;
@@ -287,9 +321,18 @@ public class FarmerPaymentController {
         Farmer selectedFarmer = cmbFarmerFilter != null ? cmbFarmerFilter.getValue() : null;
         Long farmerId = (selectedFarmer != null && selectedFarmer.getId() != null) ? selectedFarmer.getId() : null;
 
-        LocalDate fromDate = dpFromDate != null ? dpFromDate.getValue() : null;
-        LocalDate toDate = dpToDate != null ? dpToDate.getValue() : null;
-        String sortBy = cmbSortBy != null ? cmbSortBy.getValue() : "Newest Date First";
+        String sortOption = cmbSortBy != null ? cmbSortBy.getValue() : "Newest Date First";
+        String sortBy = "DATE_DESC";
+        if ("Oldest Date First".equalsIgnoreCase(sortOption)) {
+            sortBy = "DATE_ASC";
+        } else if ("Highest Amount First".equalsIgnoreCase(sortOption)) {
+            sortBy = "AMOUNT_DESC";
+        } else if ("Lowest Amount First".equalsIgnoreCase(sortOption)) {
+            sortBy = "AMOUNT_ASC";
+        } else if ("Payment Number (A-Z)".equalsIgnoreCase(sortOption)) {
+            sortBy = "PAYMENT_NO_ASC";
+        }
+        final String resolvedSort = sortBy;
 
         if (lblTablePlaceholder != null) {
             lblTablePlaceholder.setText("Loading payment records...");
@@ -298,11 +341,12 @@ public class FarmerPaymentController {
         Task<List<FarmerPayment>> task = new Task<>() {
             @Override
             protected List<FarmerPayment> call() throws Exception {
-                return paymentService.searchPayments(search, farmerId, mode, fromDate, toDate, sortBy);
+                return paymentService.searchPayments(search, farmerId, mode, fromDate, toDate, resolvedSort);
             }
         };
 
         task.setOnSucceeded(e -> {
+            if (paymentsLoadSeq.get() != seq) return;
             List<FarmerPayment> results = task.getValue();
             paymentsList.setAll(results);
 
@@ -314,21 +358,23 @@ public class FarmerPaymentController {
                 lblTablePlaceholder.setText("No farmer payment records found matching criteria.");
             }
 
-            updateKpiCards(results);
+            updateKpiCards(results, seq);
         });
 
         task.setOnFailed(e -> {
+            if (paymentsLoadSeq.get() != seq) return;
             LOGGER.log(Level.SEVERE, "Failed loading payments: " + task.getException().getMessage(), task.getException());
             if (lblTablePlaceholder != null) {
-                lblTablePlaceholder.setText("Error loading payments: " + task.getException().getMessage());
+                lblTablePlaceholder.setText(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(task.getException(), "loading payments"));
             }
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "farmer-payments-search");
+        t.setDaemon(true);
+        t.start();
     }
 
-    private void updateKpiCards(List<FarmerPayment> currentFilteredPayments) {
-        // Query overall and today's stats asynchronously for accuracy
+    private void updateKpiCards(List<FarmerPayment> currentFilteredPayments, long seq) {
         Task<Void> statsTask = new Task<>() {
             private BigDecimal totalDisbursed = BigDecimal.ZERO;
             private BigDecimal totalAllocated = BigDecimal.ZERO;
@@ -337,7 +383,6 @@ public class FarmerPaymentController {
 
             @Override
             protected Void call() throws Exception {
-                // Compute from filtered view or overall
                 totalDisbursed = paymentService.getTotalPaymentsAmount();
                 todayDisbursed = paymentService.getTodayPaymentsAmount();
 
@@ -354,6 +399,7 @@ public class FarmerPaymentController {
 
             @Override
             protected void succeeded() {
+                if (paymentsLoadSeq.get() != seq) return;
                 if (lblStatTotalDisbursed != null) {
                     lblStatTotalDisbursed.setText(CurrencyFormatter.formatRupees(totalDisbursed));
                 }
@@ -369,7 +415,9 @@ public class FarmerPaymentController {
             }
         };
 
-        new Thread(statsTask).start();
+        Thread t = new Thread(statsTask, "farmer-payments-kpi");
+        t.setDaemon(true);
+        t.start();
     }
 
     // --- Action Handlers ---
@@ -383,20 +431,26 @@ public class FarmerPaymentController {
 
     @FXML
     private void handleClearFilters() {
-        if (txtSearch != null) txtSearch.clear();
-        if (cmbModeFilter != null) cmbModeFilter.setValue("All Modes");
-        if (cmbSortBy != null) cmbSortBy.setValue("Newest Date First");
-        if (dpFromDate != null) dpFromDate.setValue(null);
-        if (dpToDate != null) dpToDate.setValue(null);
-        if (!activeFarmers.isEmpty() && cmbFarmerFilter != null) {
-            cmbFarmerFilter.setValue(activeFarmers.get(0));
+        isResettingFilters = true;
+        try {
+            if (searchDebounce != null) searchDebounce.stop();
+            if (txtSearch != null) txtSearch.clear();
+            if (cmbModeFilter != null) cmbModeFilter.setValue("All Modes");
+            if (cmbSortBy != null) cmbSortBy.setValue("Newest Date First");
+            if (dpFromDate != null) dpFromDate.setValue(null);
+            if (dpToDate != null) dpToDate.setValue(null);
+            if (!activeFarmers.isEmpty() && cmbFarmerFilter != null) {
+                cmbFarmerFilter.setValue(activeFarmers.get(0));
+            }
+        } finally {
+            isResettingFilters = false;
         }
         loadPaymentsAsync();
     }
 
     @FXML
     private void handleRefresh() {
-        loadPaymentsAsync();
+        refreshOnShow();
     }
 
     @FXML
@@ -427,7 +481,7 @@ public class FarmerPaymentController {
 
             Stage stage = new Stage();
             stage.initModality(Modality.APPLICATION_MODAL);
-            stage.setTitle("Record Farmer Payment / शेतकरी पेमेंट नोंदणी");
+            stage.setTitle("Record Farmer Payment");
             stage.setScene(new Scene(root));
             stage.setResizable(true);
             stage.setMinWidth(920);

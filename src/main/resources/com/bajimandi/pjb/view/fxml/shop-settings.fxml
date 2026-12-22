@@ -33,8 +33,8 @@
           alignment="CENTER_LEFT" spacing="14">
         <Label text="💾" style="-fx-font-size: 22px;" />
         <VBox spacing="2" HBox.hgrow="ALWAYS">
-            <Label text="Database Backup &amp; Safe Restore (डेटाबेस बॅकअप आणि पुनर्संचयित प्रणाली)"
-                   style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #166534;" />
+            <Label text="Database Backup &amp; Safe Restore"
+                   style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #166534;" />
             <Label text="Configure daily automated backups (default 9:00 PM), AES-256-GCM encryption, verify backup integrity, or restore database."
                    style="-fx-font-size: 11px; -fx-text-fill: #15803d;" wrapText="true" />
         </VBox>
@@ -108,10 +108,23 @@
                 </VBox>
 
                 <!-- Row 4: Language Selection -->
-                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="4">
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2">
                     <Label text="Preferred Language" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #475569;" />
                     <ComboBox fx:id="cmbLanguage" prefHeight="36" maxWidth="Infinity"
                               style="-fx-font-size: 12px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <!-- Row 5: Dalal Commission Configuration -->
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="5">
+                    <Label text="Default Dalal Commission % *" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #166534;" />
+                    <TextField fx:id="txtDefaultCommissionPct" promptText="e.g. 2.00" prefHeight="36"
+                               style="-fx-font-size: 13px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
+                </VBox>
+
+                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="5">
+                    <Label text="Available Commission % Options *" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #166534;" />
+                    <TextField fx:id="txtAvailableCommissionPcts" promptText="e.g. 1, 1.5, 2, 2.5, 3, 4, 5" prefHeight="36"
+                               style="-fx-font-size: 13px; -fx-background-radius: 6px; -fx-border-color: #cbd5e1; -fx-border-radius: 6px;" />
                 </VBox>
 
             </GridPane>

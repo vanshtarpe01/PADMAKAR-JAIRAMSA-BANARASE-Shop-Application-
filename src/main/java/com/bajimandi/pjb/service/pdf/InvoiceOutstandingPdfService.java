@@ -50,11 +50,11 @@ public class InvoiceOutstandingPdfService {
 
         document.open();
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("INVOICE OUTSTANDING REPORT (थकबाकी विक्री पावत्या अहवाल)", filterText, dateRangeText));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("INVOICE OUTSTANDING REPORT", filterText, dateRangeText));
 
         float[] widths = {14f, 11f, 26f, 13f, 12f, 12f, 12f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Invoice No", "Date", "Customer (ग्राहक)", "Invoice Total", "Amount Paid", "Pending Due", "Status");
+                .addHeaders("Invoice No", "Date", "Customer Name", "Invoice Total", "Amount Paid", "Pending Due", "Status");
 
         if (rows == null || rows.isEmpty()) {
             table.addEmptyNotice("No invoice records found matching the criteria.");

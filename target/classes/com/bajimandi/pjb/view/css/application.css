@@ -4,8 +4,8 @@
  * ============================================================================== */
 
 .root {
-    -fx-font-family: "Segoe UI", "Nirmala UI", "Arial Unicode MS", "Roboto", sans-serif;
-    -fx-font-size: 13px;
+    -fx-font-family: "Nirmala UI", "Segoe UI", "Noto Sans", sans-serif;
+    -fx-font-size: 15px;
     -fx-background-color: #f4f6f8;
 }
 

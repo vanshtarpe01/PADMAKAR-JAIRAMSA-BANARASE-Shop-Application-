@@ -8,7 +8,6 @@ import com.bajimandi.pjb.model.RecentFarmerBill;
 import com.bajimandi.pjb.service.DashboardService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
 import com.bajimandi.pjb.util.DateTimeUtil;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -105,6 +104,7 @@ public class DashboardController {
     @FXML private TableColumn<OutstandingSummary, String> colOutCustomerBalance;
 
     private final DashboardService dashboardService = DashboardService.getInstance();
+    private final java.util.concurrent.atomic.AtomicLong dashboardLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
 
     @FXML
     public void initialize() {
@@ -265,6 +265,16 @@ public class DashboardController {
 
     @FXML
     public void onApplyCustomFilter() {
+        LocalDate start = (dpStartDate != null) ? dpStartDate.getValue() : null;
+        LocalDate end = (dpEndDate != null) ? dpEndDate.getValue() : null;
+        if (start != null && end != null && start.isAfter(end)) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Invalid Date Range");
+            alert.setHeaderText("From Date cannot be after To Date");
+            alert.setContentText("Please choose a valid start and end date before applying the filter.");
+            alert.showAndWait();
+            return;
+        }
         loadDashboardDataAsync();
     }
 
@@ -277,6 +287,8 @@ public class DashboardController {
 
         LocalDate customStart = (dpStartDate != null) ? dpStartDate.getValue() : LocalDate.now();
         LocalDate customEnd = (dpEndDate != null) ? dpEndDate.getValue() : LocalDate.now();
+        final long seq = dashboardLoadSeq.incrementAndGet();
+        final boolean needOutstandingTables = (tblFarmerOutstanding != null || tblCustomerOutstanding != null);
 
         setLoading(true);
 
@@ -286,14 +298,19 @@ public class DashboardController {
                 DashboardSummary summary = dashboardService.getDashboardSummary(filter, customStart, customEnd);
                 List<RecentFarmerBill> bills = dashboardService.getRecentFarmerBills(10);
                 List<RecentCustomerSale> sales = dashboardService.getRecentCustomerSales(10);
-                List<OutstandingSummary> topFarmers = dashboardService.getTopOutstandingFarmers(10);
-                List<OutstandingSummary> topCustomers = dashboardService.getTopOutstandingCustomers(10);
+                List<OutstandingSummary> topFarmers = needOutstandingTables
+                        ? dashboardService.getTopOutstandingFarmers(10) : List.of();
+                List<OutstandingSummary> topCustomers = needOutstandingTables
+                        ? dashboardService.getTopOutstandingCustomers(10) : List.of();
 
                 return new DashboardDataPackage(summary, bills, sales, topFarmers, topCustomers);
             }
         };
 
         task.setOnSucceeded(event -> {
+            if (dashboardLoadSeq.get() != seq) {
+                return;
+            }
             DashboardDataPackage pkg = task.getValue();
             populateDashboardUI(pkg);
             setLoading(false);
@@ -304,8 +321,11 @@ public class DashboardController {
         });
 
         task.setOnFailed(event -> {
+            if (dashboardLoadSeq.get() != seq) {
+                return;
+            }
             Throwable ex = task.getException();
-            LOGGER.log(Level.WARNING, "Failed to load dashboard data from MySQL: " + ex.getMessage(), ex);
+            LOGGER.log(Level.WARNING, "Failed to load dashboard data from MySQL: " + (ex != null ? ex.getMessage() : "unknown"), ex);
             setLoading(false);
             if (bannerOffline != null) {
                 bannerOffline.setVisible(true);
@@ -413,14 +433,22 @@ public class DashboardController {
         if (btnApplyFilter != null) {
             btnApplyFilter.setDisable(loading);
         }
+        if (cmbDateFilter != null) {
+            cmbDateFilter.setDisable(loading);
+        }
+        if (dpStartDate != null) {
+            dpStartDate.setDisable(loading);
+        }
+        if (dpEndDate != null) {
+            dpEndDate.setDisable(loading);
+        }
     }
 
     private void showRecordDetails(String title, String content, ViewType targetModule) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
-        alert.setHeaderText("Transaction Record Details");
-        alert.setContentText(content + "\n\n(Full edit and voucher printing will open directly in the " +
-                targetModule.getTitle() + " module when finalized)");
+        alert.setHeaderText("Transaction Record Summary");
+        alert.setContentText(content + "\n\nOpen the " + targetModule.getTitle() + " tab to edit, allocate payments, or print PDFs.");
         alert.showAndWait();
     }
 

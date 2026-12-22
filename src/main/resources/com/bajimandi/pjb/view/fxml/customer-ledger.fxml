@@ -20,7 +20,7 @@
         <HBox spacing="12.0" alignment="CENTER_LEFT">
             <!-- Customer Selector (Mandatory) -->
             <VBox spacing="3.0">
-                <Label text="Customer / ग्राहक: *" style="-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: #475569;"/>
+                <Label text="Customer: *" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #334155;"/>
                 <ComboBox fx:id="cmbCustomer" prefWidth="280.0" prefHeight="36.0"
                           promptText="-- Select Customer --"/>
             </VBox>
@@ -50,18 +50,25 @@
                 <Label text=" " style="-fx-font-size: 11px;"/>
                 <HBox spacing="8.0">
                     <Button fx:id="btnLoadLedger" text="🔍 Load Ledger" onAction="#handleLoadLedger"
-                            styleClass="btn, btn-primary" prefHeight="36.0"/>
+                            styleClass="btn, btn-primary" prefHeight="36.0" minWidth="-Infinity"/>
                     <Button fx:id="btnResetFilters" text="↺ Reset" onAction="#handleResetFilters"
-                            styleClass="btn, btn-secondary" prefHeight="36.0"/>
+                            styleClass="btn, btn-secondary" prefHeight="36.0" minWidth="-Infinity"/>
                 </HBox>
             </VBox>
         </HBox>
 
-        <!-- Customer Details Line (Active Selection) -->
-        <HBox fx:id="boxCustomerDetails" spacing="16.0" alignment="CENTER_LEFT"
-              style="-fx-background-color: #f8fafc; -fx-padding: 6px 12px; -fx-background-radius: 4px; -fx-border-color: #e2e8f0; -fx-border-radius: 4px;">
-            <Label fx:id="lblCustomerDetails" text="No customer selected. Please choose a customer above to display the Udhari ledger."
-                   style="-fx-font-size: 12px; -fx-text-fill: #475569; -fx-font-style: italic;"/>
+        <!-- Customer Details Line & Quick Payment Actions -->
+        <HBox spacing="12.0" alignment="CENTER_LEFT">
+            <HBox fx:id="boxCustomerDetails" spacing="16.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: #f8fafc; -fx-padding: 8px 12px; -fx-background-radius: 4px; -fx-border-color: #e2e8f0; -fx-border-radius: 4px;">
+                <Label fx:id="lblCustomerDetails" text="No customer selected. Please choose a customer above to display the Udhari ledger."
+                       style="-fx-font-size: 12px; -fx-text-fill: #475569; -fx-font-style: italic;"/>
+            </HBox>
+            <Button fx:id="btnRecordPayment" text="+ Record Payment" onAction="#handleRecordPayment"
+                    styleClass="btn, btn-success" prefHeight="36.0" minWidth="-Infinity"
+                    style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;"/>
+            <Button fx:id="btnPaymentHistory" text="Payment History" onAction="#handleOpenPaymentHistory"
+                    styleClass="btn, btn-secondary" prefHeight="36.0" minWidth="-Infinity"/>
         </HBox>
     </VBox>
 
@@ -138,18 +145,18 @@
                        style="-fx-text-fill: #64748b; -fx-font-size: 13px;"/>
             </placeholder>
             <columns>
-                <TableColumn fx:id="colDate" text="Date / दिनांक" prefWidth="95.0"
+                <TableColumn fx:id="colDate" text="Date" prefWidth="95.0"
                              style="-fx-alignment: CENTER;"/>
                 <TableColumn fx:id="colType" text="Type" prefWidth="110.0"
                              style="-fx-alignment: CENTER;"/>
                 <TableColumn fx:id="colRefNo" text="Ref / Invoice No" prefWidth="130.0"
                              style="-fx-alignment: CENTER; -fx-font-family: monospace; -fx-font-weight: bold;"/>
-                <TableColumn fx:id="colDescription" text="Description / तपशील" prefWidth="260.0"/>
-                <TableColumn fx:id="colDebit" text="Debit (उधारी +)" prefWidth="130.0"
+                <TableColumn fx:id="colDescription" text="Description" prefWidth="260.0"/>
+                <TableColumn fx:id="colDebit" text="Debit (Sale +)" prefWidth="130.0"
                              style="-fx-alignment: CENTER_RIGHT; -fx-text-fill: #b91c1c;"/>
-                <TableColumn fx:id="colCredit" text="Credit (जमा -)" prefWidth="130.0"
+                <TableColumn fx:id="colCredit" text="Credit (Paid -)" prefWidth="130.0"
                              style="-fx-alignment: CENTER_RIGHT; -fx-text-fill: #15803d;"/>
-                <TableColumn fx:id="colRunningBalance" text="Running Balance (शिल्लक उधारी)" prefWidth="160.0"
+                <TableColumn fx:id="colRunningBalance" text="Running Balance" prefWidth="160.0"
                              style="-fx-alignment: CENTER_RIGHT; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
             </columns>
             <columnResizePolicy>

@@ -1,7 +1,6 @@
 package com.bajimandi.pjb.dao;
 
 import com.bajimandi.pjb.config.DatabaseConfig;
-import com.bajimandi.pjb.exception.AppException;
 import com.bajimandi.pjb.model.OutstandingSummary;
 import com.bajimandi.pjb.model.RecentCustomerSale;
 import com.bajimandi.pjb.model.RecentFarmerBill;
@@ -53,14 +52,18 @@ public class DashboardDAOImpl implements DashboardDAO {
         // Farmer Advance = Valid Payments - Total Valid Allocations
         String sql = "SELECT COALESCE(SUM(CASE WHEN advance > 0 THEN advance ELSE 0 END), 0) AS total_advance " +
                      "FROM (" +
-                     "    SELECT p.farmer_id, (SUM(p.amount) - COALESCE(pa.total_allocated, 0)) AS advance " +
-                     "    FROM payments p " +
+                     "    SELECT p.farmer_id, (p.total_payments - COALESCE(pa.total_allocated, 0)) AS advance " +
+                     "    FROM (" +
+                     "        SELECT farmer_id, SUM(amount) AS total_payments " +
+                     "        FROM payments GROUP BY farmer_id" +
+                     "    ) p " +
                      "    LEFT JOIN (" +
-                     "        SELECT pa.payment_id, SUM(pa.allocated_amount) AS total_allocated " +
+                     "        SELECT pay.farmer_id, SUM(pa.allocated_amount) AS total_allocated " +
                      "        FROM payment_allocations pa " +
-                     "        GROUP BY pa.payment_id" +
-                     "    ) pa ON p.payment_id = pa.payment_id " +
-                     "    GROUP BY p.farmer_id" +
+                     "        JOIN payments pay ON pa.payment_id = pay.payment_id " +
+                     "        JOIN bills b ON pa.bill_id = b.bill_id AND b.status = 'FINALIZED' " +
+                     "        GROUP BY pay.farmer_id" +
+                     "    ) pa ON p.farmer_id = pa.farmer_id" +
                      ") advances";
 
         return querySingleBigDecimal(sql);
@@ -251,18 +254,21 @@ public class DashboardDAOImpl implements DashboardDAO {
         List<OutstandingSummary> list = new ArrayList<>();
         String sql = "SELECT f.farmer_id, f.farmer_name, f.village, " +
                      "       COALESCE(b.total_bills, 0) AS total_bills, " +
-                     "       COALESCE(p.total_payments, 0) AS total_payments, " +
-                     "       (COALESCE(b.total_bills, 0) - COALESCE(p.total_payments, 0)) AS balance " +
+                     "       COALESCE(pa.total_allocated, 0) AS total_payments, " +
+                     "       (COALESCE(b.total_bills, 0) - COALESCE(pa.total_allocated, 0)) AS balance " +
                      "FROM farmers f " +
                      "LEFT JOIN (" +
                      "    SELECT farmer_id, SUM(net_payable) AS total_bills " +
                      "    FROM bills WHERE status = 'FINALIZED' GROUP BY farmer_id" +
                      ") b ON f.farmer_id = b.farmer_id " +
                      "LEFT JOIN (" +
-                     "    SELECT farmer_id, SUM(amount) AS total_payments " +
-                     "    FROM payments GROUP BY farmer_id" +
-                     ") p ON f.farmer_id = p.farmer_id " +
-                     "WHERE (COALESCE(b.total_bills, 0) - COALESCE(p.total_payments, 0)) > 0 " +
+                     "    SELECT p.farmer_id, SUM(pa.allocated_amount) AS total_allocated " +
+                     "    FROM payment_allocations pa " +
+                     "    JOIN payments p ON pa.payment_id = p.payment_id " +
+                     "    JOIN bills b ON pa.bill_id = b.bill_id AND b.status = 'FINALIZED' " +
+                     "    GROUP BY p.farmer_id" +
+                     ") pa ON f.farmer_id = pa.farmer_id " +
+                     "WHERE (COALESCE(b.total_bills, 0) - COALESCE(pa.total_allocated, 0)) > 0 " +
                      "ORDER BY balance DESC " +
                      "LIMIT ?";
 

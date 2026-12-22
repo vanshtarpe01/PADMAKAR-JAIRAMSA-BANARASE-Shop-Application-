@@ -55,7 +55,7 @@ public class FarmerStatementPdfService {
         String dateRange = (stmt != null && stmt.getFromDate() != null && stmt.getToDate() != null)
                 ? PdfFormattingUtil.formatDate(stmt.getFromDate()) + " to " + PdfFormattingUtil.formatDate(stmt.getToDate())
                 : "All Lifetime Transactions";
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER ACCOUNT STATEMENT (शेतकरी खातेवही पत्रक)", null, dateRange));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER ACCOUNT STATEMENT", null, dateRange));
 
         // Two-column Farmer & Summary info
         String fName = (stmt != null && stmt.getFarmerName() != null) ? stmt.getFarmerName() : "-";
@@ -65,7 +65,7 @@ public class FarmerStatementPdfService {
 
         String[] farmerDetails = {
                 "Farmer Name: " + fName,
-                "Village / गाव: " + fVillage,
+                "Village: " + fVillage,
                 "Mobile: " + fMobile,
                 "Farmer ID: " + fCode
         };
@@ -77,22 +77,22 @@ public class FarmerStatementPdfService {
         BigDecimal advBal = stmt != null ? stmt.getTotalFarmerAdvance() : BigDecimal.ZERO;
 
         String[] summaryDetails = {
-                "Opening Payable (सुरुवातीची बाकी): " + PdfFormattingUtil.formatRupees(openBal),
-                "Period Bills Net (कालावधीतील आवक पट्टी): " + PdfFormattingUtil.formatRupees(billsTot),
-                "Period Payments (कालावधीतील देयके): " + PdfFormattingUtil.formatRupees(paidTot),
-                "Closing Payable (अखेर देय बाकी): " + PdfFormattingUtil.formatRupees(closePay),
-                "Farmer Advance (शिल्लक अनामत): " + PdfFormattingUtil.formatRupees(advBal)
+                "Opening Payable: " + PdfFormattingUtil.formatRupees(openBal),
+                "Period Bills Net: " + PdfFormattingUtil.formatRupees(billsTot),
+                "Period Payments: " + PdfFormattingUtil.formatRupees(paidTot),
+                "Closing Payable: " + PdfFormattingUtil.formatRupees(closePay),
+                "Farmer Advance: " + PdfFormattingUtil.formatRupees(advBal)
         };
 
         document.add(PdfHeaderBuilder.buildTwoColumnInfoCard(
-                "FARMER INFORMATION (शेतकऱ्याचा तपशील)", farmerDetails,
-                "ACCOUNT SUMMARY (खाते सारांश)", summaryDetails
+                "FARMER INFORMATION", farmerDetails,
+                "ACCOUNT SUMMARY", summaryDetails
         ));
 
         // Running Balance Ledger Table
         float[] widths = {12f, 15f, 15f, 28f, 15f, 15f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Date", "Type", "Ref No", "Particulars / Description", "Debit (कमी)", "Running Balance (शिल्लक)");
+                .addHeaders("Date", "Type", "Ref No", "Particulars / Description", "Amount", "Running Balance");
 
         List<FarmerLedgerEntry> entries = (stmt != null) ? stmt.getEntries() : List.of();
         if (entries == null || entries.isEmpty()) {
@@ -112,7 +112,7 @@ public class FarmerStatementPdfService {
             }
 
             // Final Row
-            PdfPCell cLabel = PdfFormattingUtil.createTotalCell("Closing Payable (निव्वळ देणे बाकी):", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
+            PdfPCell cLabel = PdfFormattingUtil.createTotalCell("Closing Payable:", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
             cLabel.setColspan(5);
             table.addCustomRow(
                     cLabel,

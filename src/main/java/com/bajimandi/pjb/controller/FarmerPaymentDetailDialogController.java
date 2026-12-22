@@ -8,7 +8,6 @@ import com.bajimandi.pjb.service.FarmerPaymentService;
 import com.bajimandi.pjb.service.FarmerService;
 import com.bajimandi.pjb.service.ShopSettingsService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
-import com.bajimandi.pjb.util.DateTimeUtil;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -230,10 +229,10 @@ public class FarmerPaymentDetailDialogController {
         StringBuilder sb = new StringBuilder();
         sb.append("=========================================\n");
         sb.append("      ").append(shopName.toUpperCase()).append("\n");
-        sb.append("      Mandi Commission Agent / अडत व्यापारी\n");
+        sb.append("      Mandi Commission Agent\n");
         sb.append("      ").append(shopNumber).append("\n");
         sb.append("=========================================\n");
-        sb.append("PAYMENT VOUCHER / पेमेंट व्हाऊचर\n");
+        sb.append("PAYMENT VOUCHER\n");
         sb.append("Voucher No: ").append(currentPayment.getPaymentNumber()).append("\n");
         sb.append("Date:       ").append(currentPayment.getFormattedDate()).append("\n");
         sb.append("Farmer:     ").append(lblFarmerName.getText()).append(" (").append(lblFarmerContact.getText()).append(")\n");
@@ -243,7 +242,7 @@ public class FarmerPaymentDetailDialogController {
             sb.append("Ref / UTR:  ").append(currentPayment.getReferenceNumber()).append("\n");
         }
         sb.append("-----------------------------------------\n");
-        sb.append("ALLOCATED BILLS (जमा पट्ट्या):\n");
+        sb.append("ALLOCATED BILLS:\n");
 
         if (allocationsList.isEmpty()) {
             sb.append("  (No bills allocated - Unallocated Advance: ")
@@ -264,7 +263,7 @@ public class FarmerPaymentDetailDialogController {
         sb.append("\n\n");
         sb.append("___________________          ___________________\n");
         sb.append("Farmer's Signature           Dalal Signature\n");
-        sb.append("   (शेतकरी स्वाक्षरी)               (").append(ownerName).append(")\n");
+        sb.append("                                  (").append(ownerName).append(")\n");
         sb.append("=========================================\n");
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);

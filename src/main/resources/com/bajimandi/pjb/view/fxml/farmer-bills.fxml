@@ -38,30 +38,30 @@
                     styleClass="btn, btn-secondary" prefHeight="36.0"/>
 
             <!-- New Bill Button -->
-            <Button fx:id="btnAddBill" text="+ New Farmer Bill (नवीन पट्टी)" onAction="#handleNewBill"
-                    styleClass="btn, btn-success" prefHeight="36.0"/>
+            <Button fx:id="btnAddBill" text="+ New Farmer Bill" onAction="#handleNewBill"
+                    styleClass="btn, btn-success" prefHeight="38.0"/>
         </HBox>
 
         <!-- Secondary Filter Row: Date Range & Farmer Filter -->
-        <HBox spacing="12.0" alignment="CENTER_LEFT">
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
             <!-- Farmer Filter -->
-            <Label text="Farmer:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <ComboBox fx:id="cmbFarmerFilter" prefWidth="220.0" prefHeight="32.0" promptText="All Farmers"/>
+            <Label text="Farmer:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <ComboBox fx:id="cmbFarmerFilter" prefWidth="180.0" HBox.hgrow="ALWAYS" prefHeight="32.0" promptText="All Farmers"/>
 
             <!-- From Date -->
-            <Label text="From Date:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <DatePicker fx:id="dpFromDate" prefWidth="135.0" prefHeight="32.0"/>
+            <Label text="From Date:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <DatePicker fx:id="dpFromDate" prefWidth="122.0" prefHeight="32.0"/>
 
             <!-- To Date -->
-            <Label text="To Date:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <DatePicker fx:id="dpToDate" prefWidth="135.0" prefHeight="32.0"/>
+            <Label text="To Date:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <DatePicker fx:id="dpToDate" prefWidth="122.0" prefHeight="32.0"/>
 
             <!-- Sort By -->
-            <Label text="Sort:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <ComboBox fx:id="cmbSortBy" prefWidth="160.0" prefHeight="32.0"/>
+            <Label text="Sort:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <ComboBox fx:id="cmbSortBy" prefWidth="148.0" prefHeight="32.0"/>
 
             <!-- Reset Dates -->
-            <Button fx:id="btnClearDates" text="Reset Filters" onAction="#handleClearFilters"
+            <Button fx:id="btnClearDates" text="Reset Filters" minWidth="-Infinity" onAction="#handleClearFilters"
                     style="-fx-background-color: transparent; -fx-text-fill: #64748b; -fx-cursor: hand; -fx-font-size: 11px;"/>
         </HBox>
     </VBox>
@@ -122,17 +122,20 @@
 
         <TableView fx:id="tblBills" VBox.vgrow="ALWAYS"
                    style="-fx-border-color: #e2e8f0; -fx-border-width: 1px; -fx-background-radius: 6px;">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colBillNo" text="Bill No" prefWidth="130.0" style="-fx-alignment: CENTER;"/>
-                <TableColumn fx:id="colBillDate" text="Date" prefWidth="95.0" style="-fx-alignment: CENTER;"/>
-                <TableColumn fx:id="colFarmer" text="Farmer Name &amp; Village" prefWidth="190.0"/>
-                <TableColumn fx:id="colBags" text="Bags" prefWidth="65.0" style="-fx-alignment: CENTER;"/>
-                <TableColumn fx:id="colNetWeight" text="Weight (KG)" prefWidth="105.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                <TableColumn fx:id="colGrossTotal" text="Gross (₹)" prefWidth="110.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                <TableColumn fx:id="colExpenseTotal" text="Expenses (₹)" prefWidth="105.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                <TableColumn fx:id="colNetPayable" text="Net Payable (₹)" prefWidth="125.0" style="-fx-alignment: CENTER_RIGHT;"/>
-                <TableColumn fx:id="colStatus" text="Status" prefWidth="95.0" style="-fx-alignment: CENTER;"/>
-                <TableColumn fx:id="colActions" text="Actions" prefWidth="210.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colBillNo" text="Bill No" prefWidth="120.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colBillDate" text="Date" prefWidth="88.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colFarmer" text="Farmer Name &amp; Village" prefWidth="170.0"/>
+                <TableColumn fx:id="colBags" text="Bags" prefWidth="52.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colNetWeight" text="Weight (KG)" prefWidth="85.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                <TableColumn fx:id="colGrossTotal" text="Gross (₹)" prefWidth="90.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                <TableColumn fx:id="colExpenseTotal" text="Expenses (₹)" prefWidth="90.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                <TableColumn fx:id="colNetPayable" text="Net Payable (₹)" prefWidth="105.0" style="-fx-alignment: CENTER_RIGHT;"/>
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="82.0" style="-fx-alignment: CENTER;"/>
+                <TableColumn fx:id="colActions" text="Actions" prefWidth="158.0" style="-fx-alignment: CENTER;"/>
             </columns>
             <placeholder>
                 <Label text="No farmer bills found matching filters" style="-fx-text-fill: #94a3b8; -fx-font-size: 13px;"/>

@@ -185,7 +185,7 @@ class CustomerServiceTest {
         Customer saved = customerService.registerCustomer(customer);
         assertNull(saved.getCreditLimit());
         assertFalse(saved.hasCreditLimit());
-        assertEquals("No Limit (मर्यादा नाही)", saved.getFormattedCreditLimit());
+        assertEquals("No Limit", saved.getFormattedCreditLimit());
     }
 
     // --- 7. Create customer with opening balance ---

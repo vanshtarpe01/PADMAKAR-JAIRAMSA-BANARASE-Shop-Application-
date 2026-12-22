@@ -24,7 +24,9 @@ D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\BackupRetentionServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\BackupSchedulerTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\BackupVerificationServiceTest.java
+D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\BillCalculationCommissionTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\BillCalculationServiceTest.java
+D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\CommodityCategoryServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\CommodityServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\CustomerLedgerServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\CustomerPaymentServiceTest.java
@@ -32,10 +34,10 @@ D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\CustomerSalesServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\CustomerServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\DashboardServiceTest.java
-D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\DatabaseMigrationServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\EndToEndApplicationWorkflowIntegrationTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\ExpenseCategoryServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\FarmerBillingServiceTest.java
+D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\FarmerBillPdfMarathiTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\FarmerBillPdfServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\FarmerLedgerServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\FarmerPaymentServiceTest.java
@@ -45,7 +47,9 @@ D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\ReportServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\ShopSettingsServiceTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\service\UserSessionTest.java
+D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\util\BilingualNameFormatterTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\util\CurrencyFormatterTest.java
+D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\util\ErrorMessageHelperTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\util\FinancialCalculatorTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\util\NumberToWordsConverterTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\util\PasswordUtilTest.java
@@ -57,5 +61,4 @@ D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\validation\ExpenseCategoryValidatorTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\validation\FarmerValidatorTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\validation\PaymentValidatorTest.java
-D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\validation\UserValidatorTest.java
 D:\PADMAKAR JAIRAMSA BANARASE(Shop Application)\src\test\java\com\bajimandi\pjb\validation\ValidationResultTest.java

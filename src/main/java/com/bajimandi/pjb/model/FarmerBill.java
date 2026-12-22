@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Domain entity representing an agricultural produce mandi auction bill (Patti)
@@ -22,7 +23,7 @@ public class FarmerBill {
     private Long farmerId;
     private LocalDate billDate = LocalDate.now();
     private BigDecimal grossTotal = BigDecimal.ZERO;
-    private BigDecimal commissionPercentage = new BigDecimal("2.00");
+    private BigDecimal commissionPercentage;
     private BigDecimal commissionAmount = BigDecimal.ZERO;
     private BigDecimal expenseTotal = BigDecimal.ZERO;
     private BigDecimal netPayable = BigDecimal.ZERO;
@@ -40,6 +41,8 @@ public class FarmerBill {
     private String farmerMobile;
     private String farmerVillage;
     private BigDecimal amountPaid = BigDecimal.ZERO;
+    private Integer totalBagsSummary;
+    private BigDecimal totalWeightSummary;
 
     public FarmerBill() {
     }
@@ -237,17 +240,38 @@ public class FarmerBill {
 
     // --- Status and Helper Methods ---
 
+    public BigDecimal getOtherExpensesTotal() {
+        if (expenses == null || expenses.isEmpty()) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        return expenses.stream()
+                .map(BillExpense::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public void setTotalBagsSummary(Integer totalBagsSummary) {
+        this.totalBagsSummary = totalBagsSummary;
+    }
+
+    public void setTotalWeightSummary(BigDecimal totalWeightSummary) {
+        this.totalWeightSummary = totalWeightSummary != null ? totalWeightSummary.setScale(3, RoundingMode.HALF_UP) : null;
+    }
+
     public int getTotalBags() {
-        if (items == null || items.isEmpty()) return 0;
-        return items.stream().mapToInt(BillItem::getBagCount).sum();
+        if (items != null && !items.isEmpty()) {
+            return items.stream().mapToInt(BillItem::getBagCount).sum();
+        }
+        return totalBagsSummary != null ? totalBagsSummary : 0;
     }
 
     public BigDecimal getTotalWeightKg() {
-        if (items == null || items.isEmpty()) return BigDecimal.ZERO.setScale(3, RoundingMode.HALF_UP);
-        return items.stream()
-                .map(BillItem::getNetWeightKg)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(3, RoundingMode.HALF_UP);
+        if (items != null && !items.isEmpty()) {
+            return items.stream()
+                    .map(BillItem::getNetWeightKg)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(3, RoundingMode.HALF_UP);
+        }
+        return totalWeightSummary != null ? totalWeightSummary : BigDecimal.ZERO.setScale(3, RoundingMode.HALF_UP);
     }
 
     public boolean isDraft() {

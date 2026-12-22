@@ -58,8 +58,8 @@ public class ExpenseCategoryFormDialogController {
         this.isEditMode = (category != null && category.getId() != null);
 
         if (isEditMode) {
-            lblDialogTitle.setText("Edit Expense Category / खर्च प्रकार संपादन");
-            lblDialogSubtitle.setText("Update name, Marathi translation, notes, and status");
+            lblDialogTitle.setText("Edit Expense Category");
+            lblDialogSubtitle.setText("Update category name, notes, and status");
             btnSave.setText("Update Category");
 
             txtCategoryName.setText(category.getCategoryName());
@@ -67,7 +67,7 @@ public class ExpenseCategoryFormDialogController {
             txtDescription.setText(category.getDescription());
             cmbStatus.setValue(category.getStatus() != null ? category.getStatus() : "ACTIVE");
         } else {
-            lblDialogTitle.setText("Add Expense Category / नवीन खर्च प्रकार");
+            lblDialogTitle.setText("Add Expense Category");
             lblDialogSubtitle.setText("Standard deduction category for farmer mandi bills");
             btnSave.setText("Save Category");
             cmbStatus.setValue("ACTIVE");

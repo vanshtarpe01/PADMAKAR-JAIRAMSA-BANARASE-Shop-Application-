@@ -202,7 +202,7 @@ public class FarmerLedgerStatement {
 
     public String getFormattedPeriodRange() {
         if (fromDate == null && toDate == null) {
-            return "All Time (संपूर्ण इतिहास)";
+            return "All Time";
         }
         String from = fromDate != null ? DateTimeUtil.formatDate(fromDate) : "Beginning";
         String to = toDate != null ? DateTimeUtil.formatDate(toDate) : "Today";

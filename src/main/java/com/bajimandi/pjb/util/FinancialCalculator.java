@@ -1,5 +1,7 @@
 package com.bajimandi.pjb.util;
 
+import com.bajimandi.pjb.model.RateUnit;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Collection;
@@ -23,7 +25,7 @@ public final class FinancialCalculator {
     }
 
     /**
-     * Calculates the line total for a produce item:
+     * Calculates the line total for a produce item using the default Per 10 KG convention:
      * line_total = (net_weight_kg / 10) * rate_per_10kg
      *
      * @param netWeightKg  Produce net weight in kilograms.
@@ -31,16 +33,40 @@ public final class FinancialCalculator {
      * @return Formatted line total in INR (Scale 2).
      */
     public static BigDecimal calculateProduceLineTotal(BigDecimal netWeightKg, BigDecimal ratePer10Kg) {
-        if (netWeightKg == null || ratePer10Kg == null) {
+        return calculateProduceLineTotal(0, netWeightKg, ratePer10Kg, RateUnit.PER_10_KG);
+    }
+
+    /**
+     * Calculates the line total for a produce item according to its pricing basis:
+     * - PER_10_KG: (netWeightKg / 10) * rate
+     * - PER_BAG:   bagCount * rate
+     * - PER_KG:    netWeightKg * rate
+     */
+    public static BigDecimal calculateProduceLineTotal(int bagCount, BigDecimal netWeightKg,
+                                                       BigDecimal rate, RateUnit rateUnit) {
+        if (rate == null || rate.compareTo(BigDecimal.ZERO) < 0) {
             return BigDecimal.ZERO.setScale(MONEY_SCALE, ROUNDING_MODE);
         }
-        if (netWeightKg.compareTo(BigDecimal.ZERO) <= 0 || ratePer10Kg.compareTo(BigDecimal.ZERO) < 0) {
+        RateUnit effectiveUnit = (rateUnit != null) ? rateUnit : RateUnit.PER_10_KG;
+
+        if (effectiveUnit == RateUnit.PER_BAG) {
+            if (bagCount <= 0) {
+                return BigDecimal.ZERO.setScale(MONEY_SCALE, ROUNDING_MODE);
+            }
+            return BigDecimal.valueOf(bagCount).multiply(rate).setScale(MONEY_SCALE, ROUNDING_MODE);
+        }
+
+        if (netWeightKg == null || netWeightKg.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO.setScale(MONEY_SCALE, ROUNDING_MODE);
         }
 
-        // (weight / 10) * rate
+        if (effectiveUnit == RateUnit.PER_KG) {
+            return netWeightKg.multiply(rate).setScale(MONEY_SCALE, ROUNDING_MODE);
+        }
+
+        // Default PER_10_KG: (weight / 10) * rate
         BigDecimal tenKgUnits = netWeightKg.divide(TEN, 6, ROUNDING_MODE);
-        return tenKgUnits.multiply(ratePer10Kg).setScale(MONEY_SCALE, ROUNDING_MODE);
+        return tenKgUnits.multiply(rate).setScale(MONEY_SCALE, ROUNDING_MODE);
     }
 
     /**
@@ -57,6 +83,19 @@ public final class FinancialCalculator {
             }
         }
         return total.setScale(MONEY_SCALE, ROUNDING_MODE);
+    }
+
+    /**
+     * Calculates Dalal commission based on gross commodity produce sales:
+     * commission = (gross_total * commission_percentage) / 100
+     */
+    public static BigDecimal calculateCommission(BigDecimal grossTotal, BigDecimal commissionPercentage) {
+        if (grossTotal == null || commissionPercentage == null ||
+                grossTotal.compareTo(BigDecimal.ZERO) <= 0 || commissionPercentage.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO.setScale(MONEY_SCALE, ROUNDING_MODE);
+        }
+        return grossTotal.multiply(commissionPercentage)
+                .divide(new BigDecimal("100"), MONEY_SCALE, ROUNDING_MODE);
     }
 
     /**

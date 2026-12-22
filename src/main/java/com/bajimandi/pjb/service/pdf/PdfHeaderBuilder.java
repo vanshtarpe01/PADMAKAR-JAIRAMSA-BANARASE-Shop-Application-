@@ -4,8 +4,6 @@ import com.bajimandi.pjb.model.ShopSettings;
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 
-import java.awt.Color;
-import java.time.LocalDate;
 
 /**
  * Reusable builder for generating standard Mandi Shop headers, report titles,
@@ -38,7 +36,7 @@ public final class PdfHeaderBuilder {
 
         String shopNo = (settings != null && settings.getShopNumber() != null && !settings.getShopNumber().isBlank())
                 ? "Shop No: " + settings.getShopNumber()
-                : "Mandi Commission Agent & Dalal (अडत व दलाली)";
+                : "Mandi Commission Agent & Dalal";
 
         String address = (settings != null && settings.getAddress() != null && !settings.getAddress().isBlank())
                 ? settings.getAddress()
@@ -52,18 +50,18 @@ public final class PdfHeaderBuilder {
         cell.setBorder(Rectangle.NO_BORDER);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
 
-        Paragraph pShop = new Paragraph(shopName, PdfFormattingUtil.FONT_SHOP_NAME);
+        Paragraph pShop = PdfFormattingUtil.createMixedParagraph(shopName, PdfFormattingUtil.FONT_SHOP_NAME);
         pShop.setAlignment(Element.ALIGN_CENTER);
         pShop.setSpacingAfter(2f);
         cell.addElement(pShop);
 
-        Paragraph pSub = new Paragraph(ownerName + " • " + shopNo, PdfFormattingUtil.FONT_SUBTITLE);
+        Paragraph pSub = PdfFormattingUtil.createMixedParagraph(ownerName + " • " + shopNo, PdfFormattingUtil.FONT_SUBTITLE);
         pSub.setAlignment(Element.ALIGN_CENTER);
         pSub.setSpacingAfter(2f);
         cell.addElement(pSub);
 
         String addressLine = address + (mobile.isEmpty() ? "" : " • " + mobile);
-        Paragraph pAddr = new Paragraph(addressLine, PdfFormattingUtil.FONT_SUBTITLE);
+        Paragraph pAddr = PdfFormattingUtil.createMixedParagraph(addressLine, PdfFormattingUtil.FONT_SUBTITLE);
         pAddr.setAlignment(Element.ALIGN_CENTER);
         pAddr.setSpacingAfter(6f);
         cell.addElement(pAddr);
@@ -138,14 +136,14 @@ public final class PdfHeaderBuilder {
         cell.setBorderWidth(0.5f);
         cell.setPadding(6f);
 
-        Paragraph h = new Paragraph(header, PdfFormattingUtil.FONT_SECTION_HEADER);
+        Paragraph h = PdfFormattingUtil.createMixedParagraph(header, PdfFormattingUtil.FONT_SECTION_HEADER);
         h.setSpacingAfter(4f);
         cell.addElement(h);
 
         if (lines != null) {
             for (String line : lines) {
                 if (line != null && !line.isBlank()) {
-                    Paragraph p = new Paragraph(line, PdfFormattingUtil.FONT_TABLE_REGULAR);
+                    Paragraph p = PdfFormattingUtil.createMixedParagraph(line, PdfFormattingUtil.FONT_TABLE_REGULAR);
                     p.setLeading(12f);
                     cell.addElement(p);
                 }

@@ -21,7 +21,7 @@ public enum ViewType {
 
     FARMERS(
             "farmers",
-            "Farmers Directory",
+            "Farmers",
             "Manage farmer profiles, contact info, and villages",
             "FARMER OPERATIONS",
             "👨‍🌾",
@@ -37,16 +37,16 @@ public enum ViewType {
 
     FARMER_BILLS(
             "farmer_bills",
-            "Farmer Billing (Patti)",
+            "Farmer Billing",
             "Daily mandi auction bills, item entries & commission deductions",
             "FARMER OPERATIONS",
             "📋",
-            "Creation and management of produce arrival bills (Patti) with commodity line items and expense deductions.",
+            "Creation and management of produce arrival bills with commodity line items and expense deductions.",
             List.of(
                     "Multi-commodity bag entry with automatic weight and per-10kg rate calculations",
-                    "Standard expense deductions: Hamali, Mapai, Freight, Vehicle Slip, and Commission (Adhat)",
+                    "Configurable Dalal Commission percentage and standard expense deductions",
                     "Complete lifecycle workflow: Draft creation, Finalization, and Cancellation controls",
-                    "Thermal receipt and A4 PDF bill printing in Marathi and English with shop header"
+                    "Professional A4 PDF bill generation with English labels and bilingual commodity names"
             ),
             false
     ),
@@ -85,14 +85,14 @@ public enum ViewType {
 
     CUSTOMERS(
             "customers",
-            "Customers & Buyers",
-            "Manage wholesale buyers, retail traders, and commission clients",
+            "Customers",
+            "Manage wholesale buyers, retail traders, and credit terms",
             "CUSTOMER MANAGEMENT",
             "👥",
             "Directory of produce buyers, vegetable retailers, and commercial vendors with credit terms.",
             List.of(
                     "Customer contact profiles, business trade names, and delivery locations",
-                    "Configurable credit limits (Udhari limit) with automated risk warnings",
+                    "Configurable credit limits with automated risk warnings",
                     "Opening balance management with historical trade ledger tracking",
                     "Quick customer selection during rapid daily sales entry"
             ),
@@ -101,23 +101,23 @@ public enum ViewType {
 
     CUSTOMER_SALE(
             "customer_sale",
-            "Customer Sales (Vikri)",
+            "Customer Sales",
             "Issue sale invoices to produce buyers & wholesale purchasers",
             "CUSTOMER MANAGEMENT",
             "🛒",
             "Create sales invoices for produce sold to local buyers and traders from daily mandi auctions.",
             List.of(
-                    "Fast invoice entry with multiple commodity items, bag counts, and weights",
-                    "Immediate cash settlement or credit (Udhari) recording",
+                    "Fast invoice entry with multiple commodity items, categories, and weights",
+                    "Immediate cash settlement or credit recording",
                     "Discount allowances and automatic net total calculations",
-                    "Professional sales receipt printing for delivery and transport verification"
+                    "Invoice outstanding tracking for payment allocation"
             ),
             false
     ),
 
     CUSTOMER_PAYMENTS(
             "customer_payments",
-            "Customer Payments (जमा देयके)",
+            "Customer Payments",
             "Internal records of payments received from produce buyers",
             "CUSTOMER MANAGEMENT",
             "💰",
@@ -133,47 +133,47 @@ public enum ViewType {
 
     CUSTOMER_LEDGER(
             "customer_ledger",
-            "Customer Udhari Ledger",
+            "Customer Udhari",
             "Track customer credit, outstanding udhari & receipt collections",
             "CUSTOMER MANAGEMENT",
             "📒",
             "Dedicated Udhari tracking module to monitor outstanding credit and record payment receipts from buyers.",
             List.of(
                     "Real-time customer outstanding credit balance and aging overview",
-                    "Record customer payment receipts via Cash, Bank Transfer, or UPI",
-                    "Intelligent allocation of payments to overdue sales invoices",
-                    "Printable Udhari recovery notices and customer account statements"
+                    "Record customer payment collections via Cash, Bank Transfer, or UPI",
+                    "Allocation of payments to unpaid or partially paid sales invoices",
+                    "Internal Udhari account statement PDF export"
             ),
             false
     ),
 
     REPORTS(
             "reports",
-            "Reports & Analytics",
+            "Reports",
             "Daily trade summaries, commission earnings, and ledger audits",
             "MANAGEMENT & ANALYTICS",
             "📈",
-            "Business intelligence and audit reports summarizing mandi commission, trade turnover, and outstanding dues.",
+            "Business intelligence and audit reports summarizing mandi trade turnover and outstanding dues.",
             List.of(
                     "Daily Mandi Trading Report: Total produce received vs. produce sold",
-                    "Commission (Adhat) earnings breakdown across commodities and dates",
-                    "Expense analysis for Hamali, Mapai, Freight, and Mandi levies",
-                    "Outstanding balance aging reports for farmer payables and customer udhari"
+                    "Commodity trade volume and sales breakdown",
+                    "Expense analysis for Commission, Hamali, Mapai, and Freight",
+                    "Outstanding balance reports for farmer payables and customer udhari"
             ),
             false
     ),
 
     SETTINGS(
             "settings",
-            "Shop & System Settings",
-            "Configure shop profile, bill prefixes, and commodities",
+            "Settings",
+            "Configure shop profile, commission percentages, and backups",
             "SYSTEM CONFIGURATION",
             "⚙️",
-            "System configuration for business details, commodities, expense categories, and database maintenance.",
+            "System configuration for business details, Dalal commission options, expense categories, and backups.",
             List.of(
                     "Shop Profile: Padmakar Jairamsa Banarase, Shop Number, Address, and Contact",
-                    "Commodity master list with Marathi names and default units of measure",
-                    "Customizable expense categories and default deduction rates",
+                    "Configurable Dalal Commission percentage presets and defaults",
+                    "Expense category configuration and password management",
                     "Offline database backup and one-click restore management"
             ),
             false
@@ -181,14 +181,14 @@ public enum ViewType {
 
     BACKUP_RESTORE(
             "backup_restore",
-            "Database Backup & Restore (डेटाबेस बॅकअप आणि पुनर्संचयित)",
-            "Automatic AES-256 encrypted backups, GFS retention & safe restoration",
+            "Database Backup & Restore",
+            "Automatic AES-256 encrypted backups, retention & safe restoration",
             "SYSTEM CONFIGURATION",
             "💾",
             "Manage automatic and manual database backups, inspect backup integrity, and perform safe database restore.",
             List.of(
                     "Automatic daily background backups at configured time (default 9:00 PM)",
-                    "AES-256-GCM authenticated military-grade encryption with unique random IV",
+                    "AES-256-GCM authenticated encryption with unique random IV",
                     "Dual integrity verification with SHA-256 checksum and SQL structural validation",
                     "Grandfather-Father-Son (GFS) retention (7 daily, 4 weekly, 12 monthly)",
                     "Safe restoration with automatic mandatory pre-restore safety backup"
@@ -198,16 +198,16 @@ public enum ViewType {
 
     COMMODITIES(
             "commodities",
-            "Commodities Master",
-            "Manage agricultural produce types, units, and Marathi names",
+            "Commodities & Categories",
+            "Manage bilingual agricultural commodities and their varieties",
             "MASTER DATA",
             "🌾",
-            "Master registry of agricultural commodities traded in the mandi (Wheat, Soybean, Gram, Onion, etc.).",
+            "Master registry of agricultural commodities and categories with English and Marathi names.",
             List.of(
-                    "Define produce names, Marathi transliterations, and standard units (KG, Bag, Crate)",
-                    "Case-insensitive duplicate commodity prevention",
-                    "Active/Inactive status management to prevent invalid bill entries",
-                    "Safe deactivation with reference integrity protection against accidental deletion"
+                    "Define commodity names in English and Marathi with standard units",
+                    "Manage categories (varieties) under each commodity",
+                    "Case-insensitive duplicate prevention",
+                    "Active/Inactive status management preserving historical bills"
             ),
             false
     ),

@@ -34,6 +34,7 @@ public class FarmerPayment {
 
     // Allocated Bills
     private List<PaymentAllocation> allocations = new ArrayList<>();
+    private BigDecimal totalAllocatedSummary;
 
     public FarmerPayment() {
     }
@@ -176,17 +177,26 @@ public class FarmerPayment {
 
     // --- Financial Aggregate Helpers ---
 
+    public void setTotalAllocatedSummary(BigDecimal totalAllocatedSummary) {
+        this.totalAllocatedSummary = (totalAllocatedSummary != null)
+                ? totalAllocatedSummary.setScale(2, RoundingMode.HALF_UP)
+                : null;
+    }
+
     /**
      * Calculates the total amount allocated to finalized bills.
      */
     public BigDecimal getAllocatedAmount() {
-        if (allocations == null || allocations.isEmpty()) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        if (allocations != null && !allocations.isEmpty()) {
+            return allocations.stream()
+                    .map(PaymentAllocation::getAllocatedAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(2, RoundingMode.HALF_UP);
         }
-        return allocations.stream()
-                .map(PaymentAllocation::getAllocatedAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
+        if (totalAllocatedSummary != null) {
+            return totalAllocatedSummary;
+        }
+        return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
     }
 
     /**

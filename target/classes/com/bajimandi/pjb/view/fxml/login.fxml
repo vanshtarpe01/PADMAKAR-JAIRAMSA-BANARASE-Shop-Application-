@@ -31,7 +31,7 @@
                 <Label text="PJB" styleClass="brand-logo-text" style="-fx-font-size: 16px;" />
             </StackPane>
             <VBox alignment="CENTER_LEFT" spacing="1">
-                <Label text="Bajimandi Dalal System" styleClass="card-title" style="-fx-font-size: 16px;" />
+                <Label text="Padmakar Jairamsa Banarase" styleClass="card-title" style="-fx-font-size: 16px;" />
                 <Label text="Mandi Billing &amp; Accounts" styleClass="card-subtitle" />
             </VBox>
         </HBox>

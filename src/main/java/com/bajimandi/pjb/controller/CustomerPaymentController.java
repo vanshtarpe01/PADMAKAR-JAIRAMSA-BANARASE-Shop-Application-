@@ -4,9 +4,8 @@ import com.bajimandi.pjb.model.*;
 import com.bajimandi.pjb.service.CustomerPaymentService;
 import com.bajimandi.pjb.service.CustomerService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
-import com.bajimandi.pjb.validation.CustomerPaymentValidator;
-import com.bajimandi.pjb.validation.ValidationResult;
-import javafx.application.Platform;
+import com.bajimandi.pjb.util.ErrorMessageHelper;
+import com.bajimandi.pjb.util.SearchableComboBoxSupport;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -16,7 +15,6 @@ import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -86,6 +84,8 @@ public class CustomerPaymentController {
     // --- State ---
     private final ObservableList<Customer> activeCustomers = FXCollections.observableArrayList();
     private final ObservableList<EligibleSaleInvoiceItem> eligibleInvoices = FXCollections.observableArrayList();
+    private final java.util.concurrent.atomic.AtomicLong customerLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
+    private Customer pendingPreselectedCustomer;
     private Consumer<CustomerPayment> onSaveSuccess;
 
     public void setOnSaveSuccess(Consumer<CustomerPayment> onSaveSuccess) {
@@ -94,10 +94,28 @@ public class CustomerPaymentController {
 
     public void preselectCustomer(Customer customer) {
         if (customer == null) return;
-        if (!activeCustomers.contains(customer)) {
+        this.pendingPreselectedCustomer = customer;
+        Customer match = activeCustomers.stream()
+                .filter(c -> c.getId() != null && c.getId().equals(customer.getId()))
+                .findFirst().orElse(null);
+        if (match == null) {
             activeCustomers.add(customer);
+            match = customer;
         }
-        cmbCustomer.setValue(customer);
+        cmbCustomer.setValue(match);
+    }
+
+    public void preselectCustomerById(Long customerId) {
+        if (customerId == null) return;
+        Customer existing = activeCustomers.stream()
+                .filter(c -> customerId.equals(c.getId()))
+                .findFirst()
+                .orElse(null);
+        if (existing != null) {
+            preselectCustomer(existing);
+            return;
+        }
+        customerService.getCustomerById(customerId).ifPresent(this::preselectCustomer);
     }
 
     @FXML
@@ -111,21 +129,20 @@ public class CustomerPaymentController {
     }
 
     private void setupCustomerDropdown() {
-        cmbCustomer.setItems(activeCustomers);
-        cmbCustomer.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Customer c) {
-                if (c == null) return "";
-                String firm = (c.getBusinessName() != null && !c.getBusinessName().isBlank()) ? " [" + c.getBusinessName() + "]" : "";
-                String village = (c.getVillage() != null && !c.getVillage().isBlank()) ? " (" + c.getVillage() + ")" : "";
-                return c.getName() + firm + village + " [" + c.getCustomerCode() + "]";
-            }
-
-            @Override
-            public Customer fromString(String string) {
-                return null;
-            }
-        });
+        SearchableComboBoxSupport.install(
+                cmbCustomer,
+                activeCustomers,
+                c -> {
+                    String firm = (c.getBusinessName() != null && !c.getBusinessName().isBlank()) ? " [" + c.getBusinessName() + "]" : "";
+                    String village = (c.getVillage() != null && !c.getVillage().isBlank()) ? " (" + c.getVillage() + ")" : "";
+                    return c.getName() + firm + village + " [" + c.getCustomerCode() + "]";
+                },
+                c -> String.join(" ",
+                        c.getName() != null ? c.getName() : "",
+                        c.getBusinessName() != null ? c.getBusinessName() : "",
+                        c.getVillage() != null ? c.getVillage() : "",
+                        c.getCustomerCode() != null ? c.getCustomerCode() : "")
+        );
 
         cmbCustomer.valueProperty().addListener((obs, oldC, newC) -> {
             hideError();
@@ -158,6 +175,7 @@ public class CustomerPaymentController {
             hideError();
             updateLiveSummary();
         });
+        txtPaymentAmount.setOnAction(e -> cmbPaymentMode.requestFocus());
     }
 
     private void setupInvoicesTable() {
@@ -181,6 +199,7 @@ public class CustomerPaymentController {
             private final TextField txtAlloc = new TextField();
             private final Button btnFull = new Button("Full");
             private final HBox cellBox = new HBox(6.0, txtAlloc, btnFull);
+            private boolean isUpdatingCell = false;
 
             {
                 cellBox.setAlignment(Pos.CENTER);
@@ -191,19 +210,25 @@ public class CustomerPaymentController {
                 btnFull.setTooltip(new Tooltip("Allocate full remaining invoice balance"));
 
                 txtAlloc.textProperty().addListener((obs, oldVal, newVal) -> {
-                    if (getIndex() < getTableView().getItems().size() && getIndex() >= 0) {
-                        EligibleSaleInvoiceItem item = getTableView().getItems().get(getIndex());
-                        if (newVal == null || newVal.isBlank()) {
+                    if (isUpdatingCell) return;
+                    TableRow<EligibleSaleInvoiceItem> row = getTableRow();
+                    EligibleSaleInvoiceItem item = (row != null) ? row.getItem() : null;
+                    if (item != null) {
+                        String clean = (newVal == null) ? "" : newVal.replace(",", "").trim();
+                        if (clean.isBlank()) {
                             item.setAmountToAllocate(BigDecimal.ZERO);
+                            txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px;");
                         } else {
                             try {
-                                BigDecimal parsed = new BigDecimal(newVal.trim());
+                                BigDecimal parsed = new BigDecimal(clean);
                                 if (parsed.compareTo(BigDecimal.ZERO) < 0) {
                                     parsed = BigDecimal.ZERO;
                                 }
                                 item.setAmountToAllocate(parsed);
+                                txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px;");
                             } catch (NumberFormatException ignored) {
-                                // Ignore partial typing
+                                item.setAmountToAllocate(BigDecimal.ZERO);
+                                txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px; -fx-border-color: #ef4444;");
                             }
                         }
                         updateLiveSummary();
@@ -211,12 +236,11 @@ public class CustomerPaymentController {
                 });
 
                 btnFull.setOnAction(evt -> {
-                    if (getIndex() < getTableView().getItems().size() && getIndex() >= 0) {
-                        EligibleSaleInvoiceItem item = getTableView().getItems().get(getIndex());
+                    TableRow<EligibleSaleInvoiceItem> row = getTableRow();
+                    EligibleSaleInvoiceItem item = (row != null) ? row.getItem() : null;
+                    if (item != null) {
                         BigDecimal pending = item.getPendingAmount();
                         txtAlloc.setText(pending.toPlainString());
-                        item.setAmountToAllocate(pending);
-                        updateLiveSummary();
                     }
                 });
             }
@@ -224,15 +248,22 @@ public class CustomerPaymentController {
             @Override
             protected void updateItem(Void unused, boolean empty) {
                 super.updateItem(unused, empty);
-                if (empty || getIndex() >= getTableView().getItems().size()) {
+                TableRow<EligibleSaleInvoiceItem> row = getTableRow();
+                EligibleSaleInvoiceItem item = (row != null) ? row.getItem() : null;
+                if (empty || item == null) {
                     setGraphic(null);
                 } else {
-                    EligibleSaleInvoiceItem item = getTableView().getItems().get(getIndex());
-                    BigDecimal currentAlloc = item.getAmountToAllocate();
-                    if (currentAlloc != null && currentAlloc.compareTo(BigDecimal.ZERO) > 0) {
-                        txtAlloc.setText(currentAlloc.toPlainString());
-                    } else {
-                        txtAlloc.setText("");
+                    isUpdatingCell = true;
+                    try {
+                        BigDecimal currentAlloc = item.getAmountToAllocate();
+                        if (currentAlloc != null && currentAlloc.compareTo(BigDecimal.ZERO) > 0) {
+                            txtAlloc.setText(currentAlloc.toPlainString());
+                        } else {
+                            txtAlloc.setText("");
+                        }
+                        txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px;");
+                    } finally {
+                        isUpdatingCell = false;
                     }
                     setGraphic(cellBox);
                 }
@@ -251,21 +282,36 @@ public class CustomerPaymentController {
         };
 
         task.setOnSucceeded(evt -> {
-            activeCustomers.clear();
-            activeCustomers.addAll(task.getValue());
+            List<Customer> loaded = new ArrayList<>(task.getValue() != null ? task.getValue() : List.of());
+            if (pendingPreselectedCustomer != null && pendingPreselectedCustomer.getId() != null) {
+                boolean found = loaded.stream().anyMatch(c -> pendingPreselectedCustomer.getId().equals(c.getId()));
+                if (!found) {
+                    loaded.add(pendingPreselectedCustomer);
+                }
+            }
+            activeCustomers.setAll(loaded);
+            if (pendingPreselectedCustomer != null && pendingPreselectedCustomer.getId() != null) {
+                activeCustomers.stream()
+                        .filter(c -> pendingPreselectedCustomer.getId().equals(c.getId()))
+                        .findFirst()
+                        .ifPresent(cmbCustomer::setValue);
+            }
             LOGGER.info("Loaded " + activeCustomers.size() + " active customers for payment entry.");
         });
 
         task.setOnFailed(evt -> {
             LOGGER.log(Level.SEVERE, "Failed loading active customers: ", task.getException());
-            showError("Could not load customer list: " + task.getException().getMessage());
+            showError(ErrorMessageHelper.toFriendlyMessage(task.getException(), "loading customer list"));
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "cust-payment-customers");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void loadCustomerFinancialsAndInvoicesAsync(Long customerId) {
         if (customerId == null) return;
+        final long seq = customerLoadSeq.incrementAndGet();
 
         Task<CustomerDataPackage> task = new Task<>() {
             @Override
@@ -277,6 +323,10 @@ public class CustomerPaymentController {
         };
 
         task.setOnSucceeded(evt -> {
+            Customer selected = cmbCustomer.getValue();
+            if (customerLoadSeq.get() != seq || selected == null || !customerId.equals(selected.getId())) {
+                return;
+            }
             CustomerDataPackage pkg = task.getValue();
             if (pkg.summary != null) {
                 lblCustomerTotalSales.setText(CurrencyFormatter.formatRupees(pkg.summary.getTotalSales()));
@@ -285,10 +335,7 @@ public class CustomerPaymentController {
                 lblCustomerAdvance.setText(CurrencyFormatter.formatRupees(pkg.summary.getAdvanceBalance()));
             }
 
-            eligibleInvoices.clear();
-            if (pkg.invoices != null) {
-                eligibleInvoices.addAll(pkg.invoices);
-            }
+            eligibleInvoices.setAll(pkg.invoices != null ? pkg.invoices : List.of());
 
             if (eligibleInvoices.isEmpty()) {
                 lblInvoicesTablePlaceholder.setText("Customer has no unpaid finalized invoices. Any entered amount will be recorded as 100% Customer Advance.");
@@ -300,11 +347,15 @@ public class CustomerPaymentController {
         });
 
         task.setOnFailed(evt -> {
-            LOGGER.log(Level.WARNING, "Error loading customer financials: ", task.getException());
-            showError("Failed to fetch customer invoices: " + task.getException().getMessage());
+            if (customerLoadSeq.get() == seq) {
+                LOGGER.log(Level.WARNING, "Error loading customer financials: ", task.getException());
+                showError(ErrorMessageHelper.toFriendlyMessage(task.getException(), "loading customer invoices"));
+            }
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "cust-payment-invoices");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
@@ -398,6 +449,46 @@ public class CustomerPaymentController {
             return;
         }
 
+        // Guard against accidentally saving unallocated advance when unpaid finalized invoices exist
+        if (allocations.isEmpty() && !eligibleInvoices.isEmpty()) {
+            Alert noAllocWarn = new Alert(Alert.AlertType.WARNING);
+            noAllocWarn.setTitle("No Invoices Selected");
+            noAllocWarn.setHeaderText("Payment is NOT Allocated to Any Invoice");
+            noAllocWarn.setContentText(String.format(
+                    "You entered %s, but did not allocate any amount to %s's %d pending invoice(s).\n\n" +
+                    "If you continue without allocating, the entire %s will be saved as Customer Advance and the invoices will remain UNPAID.\n\n" +
+                    "Go back to allocate manually to specific invoices, or proceed to save as Advance only?",
+                    CurrencyFormatter.format(paymentAmount), selectedCustomer.getName(), eligibleInvoices.size(),
+                    CurrencyFormatter.format(paymentAmount)));
+            ButtonType btnGoBack = new ButtonType("Go Back & Allocate", ButtonBar.ButtonData.CANCEL_CLOSE);
+            ButtonType btnSaveAdv = new ButtonType("Save as Advance Only", ButtonBar.ButtonData.OK_DONE);
+            noAllocWarn.getButtonTypes().setAll(btnGoBack, btnSaveAdv);
+            if (noAllocWarn.showAndWait().orElse(btnGoBack) != btnSaveAdv) {
+                return;
+            }
+        }
+
+        // Confirmation dialog before recording payment
+        BigDecimal unallocated = paymentAmount.subtract(totalAllocated);
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Confirm Customer Payment");
+        confirm.setHeaderText("Record Customer Payment (Internal)");
+        confirm.setContentText(String.format(
+                "Record payment from %s?\n\n" +
+                "• Amount Received: %s\n" +
+                "• Payment Mode: %s\n" +
+                "• Allocated to Invoices: %s (%d invoices)\n" +
+                "• Retained as Customer Advance: %s",
+                selectedCustomer.getName(),
+                CurrencyFormatter.format(paymentAmount),
+                mode,
+                CurrencyFormatter.format(totalAllocated),
+                allocations.size(),
+                CurrencyFormatter.format(unallocated)));
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+
         // Prepare payment entity
         CustomerPayment payment = new CustomerPayment(selectedCustomer.getId(), paymentDate, paymentAmount, mode);
         payment.setReferenceNumber(txtReferenceNumber.getText() != null ? txtReferenceNumber.getText().trim() : null);
@@ -420,7 +511,7 @@ public class CustomerPaymentController {
             LOGGER.info("Customer payment successfully recorded: #" + saved.getPaymentNumber());
 
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Payment Recorded / देयक नोंद यशस्वी");
+            alert.setTitle("Payment Recorded");
             alert.setHeaderText("Payment #" + saved.getPaymentNumber() + " Recorded Successfully");
             String detailMsg = String.format("Customer: %s\nAmount Received: ₹ %.2f\nTotal Allocated: ₹ %.2f\nCustomer Advance: ₹ %.2f\nMode: %s",
                     saved.getCustomerName(), saved.getAmount().doubleValue(),
@@ -440,7 +531,7 @@ public class CustomerPaymentController {
             btnCancel.setDisable(false);
             Throwable ex = saveTask.getException();
             LOGGER.log(Level.SEVERE, "Failed saving customer payment: ", ex);
-            showError(ex.getMessage() != null ? ex.getMessage() : "Failed to record customer payment.");
+            showError(ErrorMessageHelper.toFriendlyMessage(ex, "recording the customer payment"));
         });
 
         new Thread(saveTask).start();
@@ -472,7 +563,7 @@ public class CustomerPaymentController {
     private BigDecimal parseBigDecimalOrZero(String str) {
         if (str == null || str.isBlank()) return BigDecimal.ZERO;
         try {
-            return new BigDecimal(str.trim()).setScale(2, RoundingMode.HALF_UP);
+            return new BigDecimal(str.replace(",", "").trim()).setScale(2, RoundingMode.HALF_UP);
         } catch (NumberFormatException e) {
             return BigDecimal.ZERO;
         }

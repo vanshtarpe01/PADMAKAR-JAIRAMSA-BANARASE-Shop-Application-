@@ -201,5 +201,22 @@ public class PdfReportService {
         }
         return false;
     }
+
+    // --- Utility: Print PDF directly with fallback to open ---
+    public boolean printPdf(File file) {
+        if (file == null || !file.exists()) {
+            LOGGER.warning("Cannot print PDF: file does not exist.");
+            return false;
+        }
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.PRINT)) {
+                Desktop.getDesktop().print(file);
+                return true;
+            }
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Direct print not supported or failed, opening PDF instead: " + e.getMessage(), e);
+        }
+        return openPdf(file);
+    }
 }
 

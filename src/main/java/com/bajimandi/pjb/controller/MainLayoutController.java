@@ -71,8 +71,8 @@ public class MainLayoutController {
             lblHeaderDate.setText("Date: " + DateTimeUtil.formatDate(LocalDate.now()));
         }
 
-        // 3. Populate authenticated owner profile
-        loadUserProfile();
+        // 3. Populate authenticated owner profile asynchronously
+        refreshUserProfile();
 
         // 4. Map ViewTypes to their respective Sidebar Buttons
         mapNavButtons();
@@ -84,27 +84,35 @@ public class MainLayoutController {
         NavigationManager.getInstance().navigateTo(ViewType.DASHBOARD);
     }
 
-    private void loadUserProfile() {
-        try {
-            ShopSettings settings = ShopSettingsService.getInstance().getShopSettings();
-            if (lblUserName != null) {
-                if (settings != null && settings.getOwnerName() != null && !settings.getOwnerName().isBlank()) {
-                    lblUserName.setText(settings.getOwnerName());
-                } else if (UserSession.getInstance().getUsername() != null) {
-                    lblUserName.setText(UserSession.getInstance().getUsername());
-                } else {
-                    lblUserName.setText("Padmakar Jairamsa Banarase");
-                }
+    public void refreshUserProfile() {
+        if (lblHeaderDate != null) {
+            lblHeaderDate.setText("Date: " + DateTimeUtil.formatDate(LocalDate.now()));
+        }
+        javafx.concurrent.Task<ShopSettings> task = new javafx.concurrent.Task<>() {
+            @Override
+            protected ShopSettings call() {
+                return ShopSettingsService.getInstance().getShopSettings();
             }
-            if (lblUserRole != null) {
-                lblUserRole.setText("Proprietor / Dalal");
+        };
+        task.setOnSucceeded(e -> applyUserProfile(task.getValue()));
+        task.setOnFailed(e -> applyUserProfile(null));
+        Thread t = new Thread(task, "header-profile-loader");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void applyUserProfile(ShopSettings settings) {
+        if (lblUserName != null) {
+            if (settings != null && settings.getOwnerName() != null && !settings.getOwnerName().isBlank()) {
+                lblUserName.setText(settings.getOwnerName());
+            } else if (UserSession.getInstance().getUsername() != null) {
+                lblUserName.setText(UserSession.getInstance().getUsername());
+            } else {
+                lblUserName.setText("Padmakar Jairamsa Banarase");
             }
-        } catch (Exception e) {
-            LOGGER.fine("Could not load user profile for header: " + e.getMessage());
-            if (lblUserName != null) {
-                lblUserName.setText(UserSession.getInstance().getUsername() != null ?
-                        UserSession.getInstance().getUsername() : "Padmakar Jairamsa Banarase");
-            }
+        }
+        if (lblUserRole != null) {
+            lblUserRole.setText("Proprietor / Dalal");
         }
     }
 
@@ -145,10 +153,23 @@ public class MainLayoutController {
      * @param activeView Active view type.
      */
     public void setActiveButton(ViewType activeView) {
+        ViewType effective = activeView;
+        if (effective != null && !navButtonMap.containsKey(effective)) {
+            if (effective == ViewType.BACKUP_RESTORE && navButtonMap.containsKey(ViewType.SETTINGS)) {
+                effective = ViewType.SETTINGS;
+            } else if (effective == ViewType.EXPENSE_CATEGORIES && navButtonMap.containsKey(ViewType.COMMODITIES)) {
+                effective = ViewType.COMMODITIES;
+            } else if (effective == ViewType.FARMER_LEDGER && navButtonMap.containsKey(ViewType.FARMERS)) {
+                effective = ViewType.FARMERS;
+            } else if (effective == ViewType.CUSTOMER_PAYMENTS && navButtonMap.containsKey(ViewType.CUSTOMER_LEDGER)) {
+                effective = ViewType.CUSTOMER_LEDGER;
+            }
+        }
+        final ViewType targetView = effective;
         navButtonMap.forEach((viewType, button) -> {
             if (button != null) {
                 button.getStyleClass().remove("active");
-                if (viewType == activeView) {
+                if (viewType == targetView) {
                     if (!button.getStyleClass().contains("active")) {
                         button.getStyleClass().add("active");
                     }

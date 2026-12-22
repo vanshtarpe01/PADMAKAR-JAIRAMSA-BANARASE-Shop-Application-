@@ -40,6 +40,7 @@ public class CustomerPayment {
 
     // Allocations
     private List<CustomerPaymentAllocation> allocations = new ArrayList<>();
+    private BigDecimal totalAllocatedSummary;
 
     public CustomerPayment() {
     }
@@ -228,17 +229,26 @@ public class CustomerPayment {
 
     // --- Computed Financial Totals ---
 
+    public void setTotalAllocatedSummary(BigDecimal totalAllocatedSummary) {
+        this.totalAllocatedSummary = (totalAllocatedSummary != null)
+                ? totalAllocatedSummary.setScale(2, RoundingMode.HALF_UP)
+                : null;
+    }
+
     public BigDecimal getTotalAllocated() {
-        if (allocations == null || allocations.isEmpty()) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        }
-        BigDecimal sum = BigDecimal.ZERO;
-        for (CustomerPaymentAllocation alloc : allocations) {
-            if (alloc != null && alloc.getAllocatedAmount() != null) {
-                sum = sum.add(alloc.getAllocatedAmount());
+        if (allocations != null && !allocations.isEmpty()) {
+            BigDecimal sum = BigDecimal.ZERO;
+            for (CustomerPaymentAllocation alloc : allocations) {
+                if (alloc != null && alloc.getAllocatedAmount() != null) {
+                    sum = sum.add(alloc.getAllocatedAmount());
+                }
             }
+            return sum.setScale(2, RoundingMode.HALF_UP);
         }
-        return sum.setScale(2, RoundingMode.HALF_UP);
+        if (totalAllocatedSummary != null) {
+            return totalAllocatedSummary;
+        }
+        return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
     }
 
     public BigDecimal getUnallocatedAdvance() {

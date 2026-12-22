@@ -65,12 +65,12 @@ public class BackupSummary {
     }
 
     public String getFormattedLastBackupTime() {
-        return lastBackupTime != null ? lastBackupTime.format(FORMATTER) : "No backups yet (अद्याप बॅकअप नाही)";
+        return lastBackupTime != null ? lastBackupTime.format(FORMATTER) : "No backups yet";
     }
 
     public String getFormattedNextScheduledTime() {
         if (!enabled) {
-            return "Disabled (स्वयंचलित बॅकअप बंद)";
+            return "Disabled";
         }
         return nextScheduledTime != null ? nextScheduledTime.format(FORMATTER) : "Scheduled at configured time";
     }

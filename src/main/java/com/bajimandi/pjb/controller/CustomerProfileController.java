@@ -320,11 +320,11 @@ public class CustomerProfileController {
                 lblProfileRiskMessage.setStyle("-fx-text-fill: #15803d;");
             }
         } else {
-            lblProfileCreditLimit.setText("No Limit (मर्यादा नाही)");
+            lblProfileCreditLimit.setText("No Limit");
             lblProfileCreditBadge.setText("UNLIMITED");
             lblProfileCreditBadge.setStyle("-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-background-radius: 4px; -fx-padding: 3px 8px; -fx-font-weight: bold; -fx-font-size: 11px;");
             lblCreditLimitWarning.setText("No limit configured");
-            lblProfileAvailableCredit.setText("Unlimited (अमर्यादित)");
+            lblProfileAvailableCredit.setText("Unlimited");
             lblProfileAvailableCredit.setStyle("-fx-font-weight: bold; -fx-text-fill: #0284c7;");
             lblProfileRiskMessage.setText("Owner has not configured a strict credit ceiling for this buyer.");
             lblProfileRiskMessage.setStyle("-fx-text-fill: #64748b;");

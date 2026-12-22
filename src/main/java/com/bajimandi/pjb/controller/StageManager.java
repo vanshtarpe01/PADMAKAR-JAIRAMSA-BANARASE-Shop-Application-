@@ -54,17 +54,42 @@ public class StageManager {
     }
 
     /**
+     * Configures a modal Stage with screen-bounded dimensions and centered placement
+     * so its title bar and top-right close (X) button are always visible on screen.
+     */
+    public void configureModalStage(Stage stage, Parent root, double prefWidth, double prefHeight,
+                                    double minWidth, double minHeight) {
+        if (stage == null || root == null) {
+            return;
+        }
+        javafx.geometry.Rectangle2D bounds = javafx.stage.Screen.getPrimary().getVisualBounds();
+        double targetW = Math.min(prefWidth, Math.max(400.0, bounds.getWidth() - 40.0));
+        double targetH = Math.min(prefHeight, Math.max(360.0, bounds.getHeight() - 50.0));
+
+        if (primaryStage != null && stage.getOwner() == null && stage != primaryStage) {
+            stage.initOwner(primaryStage);
+        }
+        stage.setScene(new Scene(root, targetW, targetH));
+        stage.setResizable(true);
+        stage.setMinWidth(Math.min(minWidth, targetW));
+        stage.setMinHeight(Math.min(minHeight, targetH));
+        stage.setMaxWidth(bounds.getWidth() - 16.0);
+        stage.setMaxHeight(bounds.getHeight() - 16.0);
+        stage.centerOnScreen();
+    }
+
+    /**
      * Displays the Owner Login screen.
      */
     public void showLogin() {
-        switchScene(LOGIN_FXML, AUTH_STYLESHEETS, "Bajimandi Dalal Management System - Login");
+        switchScene(LOGIN_FXML, AUTH_STYLESHEETS, "Bajimandi Management System PJB - Login");
     }
 
     /**
      * Displays the First-Time Owner Setup screen.
      */
     public void showInitialSetup() {
-        switchScene(INITIAL_SETUP_FXML, AUTH_STYLESHEETS, "Bajimandi Dalal Management System - First-Time Setup");
+        switchScene(INITIAL_SETUP_FXML, AUTH_STYLESHEETS, "Bajimandi Management System PJB - First-Time Setup");
     }
 
     /**
@@ -90,10 +115,14 @@ public class StageManager {
             Parent root = loader.load();
 
             AppConfig config = AppConfig.getInstance();
+            javafx.geometry.Rectangle2D screenBounds = javafx.stage.Screen.getPrimary().getVisualBounds();
+            double targetWidth = Math.min(config.getWindowWidth(), screenBounds.getWidth() - 16);
+            double targetHeight = Math.min(config.getWindowHeight(), screenBounds.getHeight() - 16);
+
             Scene scene = primaryStage.getScene();
 
             if (scene == null) {
-                scene = new Scene(root, config.getWindowWidth(), config.getWindowHeight());
+                scene = new Scene(root, targetWidth, targetHeight);
                 primaryStage.setScene(scene);
             } else {
                 scene.setRoot(root);
@@ -108,8 +137,12 @@ public class StageManager {
             }
 
             primaryStage.setTitle(windowTitle);
-            primaryStage.setMinWidth(config.getMinWindowWidth());
-            primaryStage.setMinHeight(config.getMinWindowHeight());
+            primaryStage.setMinWidth(Math.min(config.getMinWindowWidth(), screenBounds.getWidth()));
+            primaryStage.setMinHeight(Math.min(config.getMinWindowHeight(), screenBounds.getHeight()));
+
+            if (MAIN_LAYOUT_FXML.equals(fxmlPath)) {
+                primaryStage.setMaximized(true);
+            }
 
             if (!primaryStage.isShowing()) {
                 primaryStage.centerOnScreen();

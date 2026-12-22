@@ -1,6 +1,5 @@
 package com.bajimandi.pjb.service;
 
-import com.bajimandi.pjb.config.AppConfig;
 import com.bajimandi.pjb.exception.AppException;
 
 import javax.crypto.Cipher;

@@ -111,8 +111,8 @@ class CustomerModelTest {
         assertFalse(summary.hasCreditLimit());
         assertNull(summary.getAvailableCredit());
         assertFalse(summary.isCreditExceeded());
-        assertEquals("No Limit (मर्यादा नाही)", summary.getFormattedCreditLimit());
-        assertEquals("Unlimited (अमर्यादित)", summary.getFormattedAvailableCredit());
+        assertEquals("No Limit", summary.getFormattedCreditLimit());
+        assertEquals("Unlimited", summary.getFormattedAvailableCredit());
     }
 
     @Test

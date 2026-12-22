@@ -28,11 +28,14 @@ public class BillItemDAOImpl implements BillItemDAO {
             return items;
         }
 
-        String sql = "SELECT bi.bill_item_id, bi.bill_id, bi.commodity_id, bi.bag_count, " +
-                     "       bi.net_weight_kg, bi.rate_per_10kg, bi.line_total, " +
+        String sql = "SELECT bi.bill_item_id, bi.bill_id, bi.commodity_id, bi.category_id, " +
+                     "       COALESCE(bi.category_name, cat.category_name) AS category_name, " +
+                     "       COALESCE(bi.category_marathi_name, cat.marathi_name) AS category_marathi_name, " +
+                     "       bi.bag_count, bi.net_weight_kg, bi.rate_per_10kg, bi.rate_unit, bi.line_total, " +
                      "       c.commodity_name, c.marathi_name, c.unit " +
                      "FROM bill_items bi " +
                      "LEFT JOIN commodities c ON bi.commodity_id = c.commodity_id " +
+                     "LEFT JOIN commodity_categories cat ON bi.category_id = cat.category_id " +
                      "WHERE bi.bill_id = ? " +
                      "ORDER BY bi.bill_item_id ASC";
 
@@ -62,8 +65,8 @@ public class BillItemDAOImpl implements BillItemDAO {
             return;
         }
 
-        String sql = "INSERT INTO bill_items (bill_id, commodity_id, bag_count, net_weight_kg, rate_per_10kg, line_total) " +
-                     "VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO bill_items (bill_id, commodity_id, category_id, category_name, category_marathi_name, bag_count, net_weight_kg, rate_per_10kg, rate_unit, line_total) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             for (BillItem item : items) {
@@ -71,10 +74,18 @@ public class BillItemDAOImpl implements BillItemDAO {
                     item.setBillId(billId);
                     ps.setLong(1, billId);
                     ps.setLong(2, item.getCommodityId());
-                    ps.setInt(3, item.getBagCount());
-                    ps.setBigDecimal(4, item.getNetWeightKg());
-                    ps.setBigDecimal(5, item.getRatePer10kg());
-                    ps.setBigDecimal(6, item.getLineTotal());
+                    if (item.getCategoryId() != null) {
+                        ps.setLong(3, item.getCategoryId());
+                    } else {
+                        ps.setNull(3, java.sql.Types.BIGINT);
+                    }
+                    ps.setString(4, item.getCategoryName());
+                    ps.setString(5, item.getCategoryMarathiName());
+                    ps.setInt(6, item.getBagCount());
+                    ps.setBigDecimal(7, item.getNetWeightKg());
+                    ps.setBigDecimal(8, item.getRatePer10kg());
+                    ps.setString(9, item.getRateUnit());
+                    ps.setBigDecimal(10, item.getLineTotal());
 
                     ps.executeUpdate();
                     try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -114,9 +125,14 @@ public class BillItemDAOImpl implements BillItemDAO {
         item.setBillItemId(rs.getLong("bill_item_id"));
         item.setBillId(rs.getLong("bill_id"));
         item.setCommodityId(rs.getLong("commodity_id"));
+        long catId = rs.getLong("category_id");
+        item.setCategoryId(rs.wasNull() ? null : catId);
+        item.setCategoryName(rs.getString("category_name"));
+        item.setCategoryMarathiName(rs.getString("category_marathi_name"));
         item.setBagCount(rs.getInt("bag_count"));
         item.setNetWeightKg(rs.getBigDecimal("net_weight_kg"));
         item.setRatePer10kg(rs.getBigDecimal("rate_per_10kg"));
+        item.setRateUnit(rs.getString("rate_unit"));
         item.setLineTotal(rs.getBigDecimal("line_total"));
 
         item.setCommodityName(rs.getString("commodity_name"));

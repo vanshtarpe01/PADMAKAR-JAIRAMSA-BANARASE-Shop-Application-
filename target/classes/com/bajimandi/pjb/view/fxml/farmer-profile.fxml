@@ -98,7 +98,7 @@
 
         <!-- Personal Information Card -->
         <VBox styleClass="card" spacing="12.0">
-            <Label text="Farmer Personal Details / शेतकरी माहिती" styleClass="card-title"/>
+            <Label text="Farmer Personal Details" styleClass="card-title"/>
             <Separator style="-fx-opacity: 0.5;"/>
 
             <GridPane hgap="24.0" vgap="10.0">
@@ -133,7 +133,7 @@
         <VBox styleClass="card" spacing="14.0">
             <HBox alignment="CENTER_LEFT" spacing="12.0">
                 <VBox spacing="2.0" HBox.hgrow="ALWAYS">
-                    <Label text="Transaction History &amp; Account Ledger / व्यवहार खातेवही" styleClass="card-title"/>
+                    <Label text="Transaction History &amp; Account Ledger" styleClass="card-title"/>
                     <Label text="Chronological list of finalized produce bills (Patti) and disbursed payments with running balance"
                            styleClass="card-subtitle"/>
                 </VBox>

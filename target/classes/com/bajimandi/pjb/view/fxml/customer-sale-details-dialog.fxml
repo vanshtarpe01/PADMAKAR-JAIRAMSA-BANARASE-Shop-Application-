@@ -29,6 +29,9 @@
             </VBox>
 
             <HBox spacing="10.0" alignment="CENTER_RIGHT">
+                <Button fx:id="btnRecordPayment" text="+ Record Payment" onAction="#handleRecordPayment"
+                        styleClass="btn, btn-primary"
+                        style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;"/>
                 <Button fx:id="btnCancelSale" text="🚫 Cancel Invoice" onAction="#handleCancelSale"
                         styleClass="btn, btn-secondary"
                         style="-fx-text-fill: #b91c1c; -fx-background-color: #fff1f2; -fx-border-color: #fecdd3;"/>
@@ -39,7 +42,7 @@
 
         <!-- Customer & Sale Header Card -->
         <VBox styleClass="card" spacing="10.0">
-            <Label text="Customer &amp; Transaction Details / पावती माहिती" styleClass="card-title"/>
+            <Label text="Customer &amp; Transaction Details" styleClass="card-title"/>
             <Separator style="-fx-opacity: 0.5;"/>
 
             <GridPane hgap="20.0" vgap="8.0">
@@ -75,7 +78,7 @@
 
         <!-- Produce Line Items -->
         <VBox styleClass="card" spacing="10.0">
-            <Label text="Sold Produce Items / विक्री मालाचा तपशील" styleClass="card-title"/>
+            <Label text="Sold Commodity Items" styleClass="card-title"/>
             <Separator style="-fx-opacity: 0.5;"/>
 
             <TableView fx:id="tblItems" prefHeight="200.0"
@@ -94,7 +97,7 @@
             <Region HBox.hgrow="ALWAYS"/>
 
             <VBox styleClass="card" spacing="10.0" prefWidth="420.0">
-                <Label text="Payment &amp; Account Summary / पेमेंट तपशील" styleClass="card-title"/>
+                <Label text="Payment &amp; Account Summary" styleClass="card-title"/>
                 <Separator style="-fx-opacity: 0.5;"/>
 
                 <GridPane hgap="12.0" vgap="8.0">

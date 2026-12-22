@@ -51,11 +51,11 @@ public class CustomerPaymentCollectionReportPdfService {
 
         document.open();
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("CUSTOMER PAYMENT COLLECTION REPORT (अंतर्गत ग्राहक जमा वसुली अहवाल)", "Strictly Internal Mandi Accounting Record", dateRangeText));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("CUSTOMER PAYMENT COLLECTION REPORT", "Strictly Internal Mandi Accounting Record", dateRangeText));
 
         float[] widths = {14f, 11f, 25f, 10f, 14f, 13f, 13f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Entry No", "Date", "Customer (ग्राहक)", "Mode", "Amount Inward", "Allocated to Udhari", "Customer Advance");
+                .addHeaders("Entry No", "Date", "Customer", "Mode", "Amount Inward", "Allocated to Udhari", "Customer Advance");
 
         if (rows == null || rows.isEmpty()) {
             table.addEmptyNotice("No customer payment collection records found matching the criteria.");

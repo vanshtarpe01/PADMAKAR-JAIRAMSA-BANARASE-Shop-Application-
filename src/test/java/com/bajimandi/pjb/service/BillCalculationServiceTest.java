@@ -3,6 +3,7 @@ package com.bajimandi.pjb.service;
 import com.bajimandi.pjb.model.BillExpense;
 import com.bajimandi.pjb.model.BillItem;
 import com.bajimandi.pjb.model.FarmerBill;
+import com.bajimandi.pjb.model.RateUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -114,6 +115,43 @@ class BillCalculationServiceTest {
         assertEquals(new BigDecimal("64250.00"), bill.getNetPayable());
         assertEquals(30, bill.getTotalBags());
         assertEquals(new BigDecimal("1500.000"), bill.getTotalWeightKg());
+    }
+
+    @Test
+    @DisplayName("Per Bag / Crate and Per 1 KG pricing bases compute accurately alongside Per 10 KG")
+    void testMultiBasisRateUnits() {
+        // 10 bags/crates at Rs 150.00 per bag = Rs 1500.00 (even with optional 200 KG or 0 KG recorded)
+        BigDecimal perBag = calculationService.calculateLineTotal(10, new BigDecimal("200.000"), new BigDecimal("150.00"), RateUnit.PER_BAG);
+        assertEquals(new BigDecimal("1500.00"), perBag);
+        assertEquals(new BigDecimal("1500.00"),
+                calculationService.calculateLineTotal(10, BigDecimal.ZERO, new BigDecimal("150.00"), RateUnit.PER_BAG));
+
+        // 200 KG at Rs 15.00 per 1 KG = Rs 3000.00
+        BigDecimal perKg = calculationService.calculateLineTotal(10, new BigDecimal("200.000"), new BigDecimal("15.00"), RateUnit.PER_KG);
+        assertEquals(new BigDecimal("3000.00"), perKg);
+
+        FarmerBill bill = new FarmerBill();
+        BillItem crateItem = new BillItem();
+        crateItem.setCommodityId(1L);
+        crateItem.setBagCount(10);
+        crateItem.setRateUnit(RateUnit.PER_BAG);
+        crateItem.setNetWeightKg(BigDecimal.ZERO);
+        crateItem.setRatePer10kg(new BigDecimal("150.00"));
+
+        BillItem perKgItem = new BillItem();
+        perKgItem.setCommodityId(2L);
+        perKgItem.setBagCount(10);
+        perKgItem.setRateUnit(RateUnit.PER_KG);
+        perKgItem.setNetWeightKg(new BigDecimal("200.000"));
+        perKgItem.setRatePer10kg(new BigDecimal("15.00"));
+
+        bill.setItems(List.of(crateItem, perKgItem));
+        bill.setCommissionPercentage(new BigDecimal("2.00"));
+        calculationService.recalculateBill(bill);
+
+        assertEquals(new BigDecimal("4500.00"), bill.getGrossTotal());
+        assertEquals(new BigDecimal("90.00"), bill.getCommissionAmount());
+        assertEquals(new BigDecimal("4410.00"), bill.getNetPayable());
     }
 }
 

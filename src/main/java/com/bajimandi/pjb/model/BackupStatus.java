@@ -5,10 +5,10 @@ package com.bajimandi.pjb.model;
  */
 public enum BackupStatus {
 
-    SUCCESS("Success (यशस्वी)", "Backup file created and encrypted successfully"),
-    VERIFIED("Verified (सत्यापित)", "Backup decrypted and validated with structural integrity"),
-    FAILED("Failed (अयशस्वी)", "Backup process failed or encountered error"),
-    INVALID("Corrupted (अवैध)", "Integrity verification failed or checksum mismatch");
+    SUCCESS("Success", "Backup file created and encrypted successfully"),
+    VERIFIED("Verified", "Backup decrypted and validated with structural integrity"),
+    FAILED("Failed", "Backup process failed or encountered error"),
+    INVALID("Corrupted", "Integrity verification failed or checksum mismatch");
 
     private final String displayName;
     private final String description;

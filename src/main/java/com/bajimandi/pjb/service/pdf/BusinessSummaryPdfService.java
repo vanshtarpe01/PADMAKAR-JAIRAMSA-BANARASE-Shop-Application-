@@ -55,7 +55,7 @@ public class BusinessSummaryPdfService {
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
 
         String dateRange = (report != null) ? report.getFormattedDateRange() : "All Lifetime Transactions";
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("BUSINESS SUMMARY REPORT (व्यापार उलाढाल सारांश अहवाल)",
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("BUSINESS SUMMARY REPORT",
                 "Turnover & Cashflow Overview • Note: Gross sales do not represent net business profit", dateRange));
 
         // Top 5 Financial KPI Summary Cards
@@ -63,11 +63,11 @@ public class BusinessSummaryPdfService {
         kpiTable.setWidthPercentage(100);
         kpiTable.setSpacingAfter(10f);
 
-        addKpiCell(kpiTable, "Farmer Sales (आवक)", report != null ? report.getFormattedFarmerSales() : "₹ 0.00", report != null ? report.getTotalFarmerBills() + " Bills" : "0 Bills");
-        addKpiCell(kpiTable, "Customer Sales (विक्री)", report != null ? report.getFormattedCustomerSales() : "₹ 0.00", report != null ? report.getTotalCustomerSalesCount() + " Sales" : "0 Sales");
-        addKpiCell(kpiTable, "Farmer Payments (देयके)", report != null ? report.getFormattedFarmerPayments() : "₹ 0.00", report != null ? report.getTotalFarmerPaymentsCount() + " Paid" : "0 Paid");
-        addKpiCell(kpiTable, "Collections (जमा)", report != null ? report.getFormattedCustomerCollections() : "₹ 0.00", report != null ? report.getTotalCustomerReceiptsCount() + " Recvd" : "0 Recvd");
-        addKpiCell(kpiTable, "Expenses (कपात)", report != null ? report.getFormattedMandiExpenses() : "₹ 0.00", "Hamali, Adhat, etc.");
+        addKpiCell(kpiTable, "Farmer Sales", report != null ? report.getFormattedFarmerSales() : "₹ 0.00", report != null ? report.getTotalFarmerBills() + " Bills" : "0 Bills");
+        addKpiCell(kpiTable, "Customer Sales", report != null ? report.getFormattedCustomerSales() : "₹ 0.00", report != null ? report.getTotalCustomerSalesCount() + " Sales" : "0 Sales");
+        addKpiCell(kpiTable, "Farmer Payments", report != null ? report.getFormattedFarmerPayments() : "₹ 0.00", report != null ? report.getTotalFarmerPaymentsCount() + " Paid" : "0 Paid");
+        addKpiCell(kpiTable, "Collections", report != null ? report.getFormattedCustomerCollections() : "₹ 0.00", report != null ? report.getTotalCustomerReceiptsCount() + " Recvd" : "0 Recvd");
+        addKpiCell(kpiTable, "Mandi Deductions", report != null ? report.getFormattedMandiExpenses() : "₹ 0.00", "Commission, Hamali, etc.");
 
         document.add(kpiTable);
 
@@ -82,13 +82,13 @@ public class BusinessSummaryPdfService {
     }
 
     private void renderDailyTable(Document document, BusinessSummaryReport report) throws DocumentException {
-        Paragraph title = new Paragraph("DAILY TRADE & CASHFLOW BREAKDOWN (दैनिक व्यापार व रोख उलाढाल)", PdfFormattingUtil.FONT_SECTION_HEADER);
+        Paragraph title = new Paragraph("DAILY TRADE & CASHFLOW BREAKDOWN", PdfFormattingUtil.FONT_SECTION_HEADER);
         title.setSpacingAfter(4f);
         document.add(title);
 
         float[] widths = {14f, 17f, 17f, 17f, 17f, 18f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Date (दिनांक)", "Farmer Produce Sales", "Customer Sales", "Farmer Disbursements", "Customer Collections", "Mandi Expenses");
+                .addHeaders("Date", "Farmer Produce Sales", "Customer Sales", "Farmer Disbursements", "Customer Collections", "Mandi Expenses");
 
         List<DailyBusinessSummaryRow> rows = (report != null) ? report.getDailyRows() : List.of();
         if (rows == null || rows.isEmpty()) {
@@ -107,7 +107,7 @@ public class BusinessSummaryPdfService {
             }
 
             // Grand Total Row
-            PdfPCell totalLabel = PdfFormattingUtil.createTotalCell("Period Total (एकूण):", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
+            PdfPCell totalLabel = PdfFormattingUtil.createTotalCell("Period Total:", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
             table.addCustomRow(
                     totalLabel,
                     PdfFormattingUtil.createTotalCell(report.getFormattedFarmerSales(), PdfFormattingUtil.FONT_TABLE_AMOUNT_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT),
@@ -122,13 +122,13 @@ public class BusinessSummaryPdfService {
     }
 
     private void renderMonthlyTable(Document document, BusinessSummaryReport report) throws DocumentException {
-        Paragraph title = new Paragraph("MONTHLY TRADE & CASHFLOW BREAKDOWN (मासिक व्यापार व रोख उलाढाल)", PdfFormattingUtil.FONT_SECTION_HEADER);
+        Paragraph title = new Paragraph("MONTHLY TRADE & CASHFLOW BREAKDOWN", PdfFormattingUtil.FONT_SECTION_HEADER);
         title.setSpacingAfter(4f);
         document.add(title);
 
         float[] widths = {16f, 17f, 17f, 17f, 16f, 17f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Month (महिना)", "Farmer Produce Sales", "Customer Sales", "Farmer Disbursements", "Customer Collections", "Mandi Expenses");
+                .addHeaders("Month", "Farmer Produce Sales", "Customer Sales", "Farmer Disbursements", "Customer Collections", "Mandi Expenses");
 
         List<MonthlyBusinessSummaryRow> rows = (report != null) ? report.getMonthlyRows() : List.of();
         if (rows == null || rows.isEmpty()) {
@@ -147,7 +147,7 @@ public class BusinessSummaryPdfService {
             }
 
             // Grand Total Row
-            PdfPCell totalLabel = PdfFormattingUtil.createTotalCell("Period Total (एकूण):", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
+            PdfPCell totalLabel = PdfFormattingUtil.createTotalCell("Period Total:", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
             table.addCustomRow(
                     totalLabel,
                     PdfFormattingUtil.createTotalCell(report.getFormattedFarmerSales(), PdfFormattingUtil.FONT_TABLE_AMOUNT_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT),
@@ -169,11 +169,11 @@ public class BusinessSummaryPdfService {
         cell.setPadding(6f);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
 
-        Paragraph pTitle = new Paragraph(title, PdfFormattingUtil.FONT_SUMMARY_LABEL);
+        Paragraph pTitle = PdfFormattingUtil.createMixedParagraph(title, PdfFormattingUtil.FONT_SUMMARY_LABEL);
         pTitle.setAlignment(Element.ALIGN_CENTER);
         cell.addElement(pTitle);
 
-        Paragraph pAmt = new Paragraph(amount, PdfFormattingUtil.FONT_TABLE_AMOUNT_BOLD);
+        Paragraph pAmt = PdfFormattingUtil.createMixedParagraph(amount, PdfFormattingUtil.FONT_TABLE_AMOUNT_BOLD);
         pAmt.setAlignment(Element.ALIGN_CENTER);
         pAmt.setSpacingBefore(2f);
         cell.addElement(pAmt);

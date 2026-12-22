@@ -3,7 +3,6 @@ package com.bajimandi.pjb.controller;
 import com.bajimandi.pjb.model.Farmer;
 import com.bajimandi.pjb.service.FarmerService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
-import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;

@@ -7,7 +7,6 @@ import com.bajimandi.pjb.validation.CustomerSaleValidator;
 import com.bajimandi.pjb.validation.ValidationResult;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -92,7 +91,12 @@ public class CustomerSalesService {
         if (sale.getItems() != null) {
             for (CustomerSaleItem item : sale.getItems()) {
                 if (item != null) {
-                    BigDecimal lineTotal = calculationService.calculateLineTotal(item.getQuantityKg(), item.getRatePer10Kg());
+                    BigDecimal lineTotal = calculationService.calculateLineTotal(
+                            item.getBagCount(),
+                            item.getQuantityKg(),
+                            item.getRatePer10Kg(),
+                            item.getRateUnitEnum()
+                    );
                     item.setLineTotal(lineTotal);
                 }
             }
@@ -243,6 +247,24 @@ public class CustomerSalesService {
     }
 
     /**
+     * Atomically updates a DRAFT customer sale and finalizes it in a single transaction.
+     */
+    public CustomerSale updateAndFinalizeDraft(CustomerSale draft, boolean overrideCreditLimit, String overrideReason) {
+        if (draft == null || draft.getSaleId() == null) {
+            throw new IllegalArgumentException("Existing draft sale with valid ID is required.");
+        }
+        CustomerSale existing = customerSaleDAO.findById(draft.getSaleId())
+                .orElseThrow(() -> new IllegalArgumentException("Customer sale not found with ID: " + draft.getSaleId()));
+        if (!existing.isDraft()) {
+            throw new IllegalStateException("Only DRAFT sales can be finalized. Current status: " + existing.getStatus());
+        }
+        if (draft.getInvoiceNo() == null || draft.getInvoiceNo().isBlank()) {
+            draft.setInvoiceNo(existing.getInvoiceNo());
+        }
+        return executeFinalizeSale(draft, overrideCreditLimit, overrideReason);
+    }
+
+    /**
      * Creates and finalizes a customer sale in a single atomic transaction.
      */
     public CustomerSale createAndFinalize(CustomerSale sale, boolean overrideCreditLimit, String overrideReason) {
@@ -276,6 +298,10 @@ public class CustomerSalesService {
                 throw new IllegalArgumentException("An explicit override reason is mandatory when credit limit is exceeded.");
             }
         }
+
+        String prevInvoiceNo = sale.getInvoiceNo();
+        String prevStatus = sale.getStatus();
+        LocalDateTime prevFinalizedAt = sale.getFinalizedAt();
 
         try (Connection conn = connectionSupplier.getConnection()) {
             conn.setAutoCommit(false);
@@ -315,6 +341,9 @@ public class CustomerSalesService {
                 LOGGER.info("Customer sale finalized successfully: " + saved.getInvoiceNo() + " (ID: " + saved.getSaleId() + ")");
                 return saved;
             } catch (Exception e) {
+                sale.setInvoiceNo(prevInvoiceNo);
+                sale.setStatus(prevStatus);
+                sale.setFinalizedAt(prevFinalizedAt);
                 conn.rollback();
                 LOGGER.log(Level.SEVERE, "Failed finalizing customer sale", e);
                 throw new RuntimeException("Failed finalizing customer sale: " + e.getMessage(), e);

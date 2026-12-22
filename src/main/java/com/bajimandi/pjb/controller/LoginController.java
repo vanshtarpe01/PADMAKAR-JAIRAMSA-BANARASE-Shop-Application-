@@ -3,7 +3,6 @@ package com.bajimandi.pjb.controller;
 import com.bajimandi.pjb.exception.AppException;
 import com.bajimandi.pjb.exception.DatabaseConnectionException;
 import com.bajimandi.pjb.service.AuthenticationService;
-import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -66,33 +65,57 @@ public class LoginController {
         // 2. Clear error on input
         if (txtUsername != null) {
             txtUsername.textProperty().addListener((obs, o, n) -> clearError());
-            txtUsername.setOnAction(e -> onLogin());
+            txtUsername.setOnAction(e -> {
+                String pw = (txtPassword != null) ? txtPassword.getText() : "";
+                if (pw == null || pw.isBlank()) {
+                    if (txtPassword != null && txtPassword.isVisible()) {
+                        txtPassword.requestFocus();
+                    } else if (txtPasswordVisible != null && txtPasswordVisible.isVisible()) {
+                        txtPasswordVisible.requestFocus();
+                    }
+                } else {
+                    onLogin();
+                }
+            });
         }
         if (txtPassword != null) {
+            txtPassword.textProperty().addListener((obs, o, n) -> clearError());
             txtPassword.setOnAction(e -> onLogin());
         }
         if (txtPasswordVisible != null) {
+            txtPasswordVisible.textProperty().addListener((obs, o, n) -> clearError());
             txtPasswordVisible.setOnAction(e -> onLogin());
         }
 
-        // 3. Check if initial setup is required
-        checkInitialSetupNotice();
+        // 3. Check if initial setup is required asynchronously
+        checkInitialSetupNoticeAsync();
     }
 
-    private void checkInitialSetupNotice() {
-        try {
-            boolean setupNeeded = authService.isInitialSetupRequired();
+    private void checkInitialSetupNoticeAsync() {
+        javafx.concurrent.Task<Boolean> task = new javafx.concurrent.Task<>() {
+            @Override
+            protected Boolean call() {
+                return authService.isInitialSetupRequired();
+            }
+        };
+        task.setOnSucceeded(e -> {
+            boolean setupNeeded = Boolean.TRUE.equals(task.getValue());
             if (setupNoticeBox != null) {
                 setupNoticeBox.setVisible(setupNeeded);
                 setupNoticeBox.setManaged(setupNeeded);
             }
-        } catch (Exception e) {
-            LOGGER.log(Level.FINE, "Database status during login init: " + e.getMessage());
+        });
+        task.setOnFailed(e -> {
+            Throwable ex = task.getException();
+            LOGGER.log(Level.FINE, "Database status during login init: " + (ex != null ? ex.getMessage() : "unknown"));
             if (setupNoticeBox != null) {
                 setupNoticeBox.setVisible(true);
                 setupNoticeBox.setManaged(true);
             }
-        }
+        });
+        Thread t = new Thread(task, "login-setup-check");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
@@ -115,27 +138,43 @@ public class LoginController {
         // Prevent accidental multiple submissions
         setLoadingState(true);
 
-        // Execute login
-        try {
-            authService.login(username, password);
+        javafx.concurrent.Task<Void> loginTask = new javafx.concurrent.Task<>() {
+            @Override
+            protected Void call() {
+                authService.login(username, password);
+                return null;
+            }
+        };
+
+        loginTask.setOnSucceeded(e -> {
             LOGGER.info("Login succeeded. Transitioning to main application.");
+            try {
+                StageManager.getInstance().showMainLayout();
+            } catch (Exception ex) {
+                LOGGER.log(Level.SEVERE, "Failed opening main layout after login: " + ex.getMessage(), ex);
+                showError("Signed in, but could not open the main window. Please try again.");
+                setLoadingState(false);
+            }
+        });
 
-            // Transition to main layout
-            Platform.runLater(() -> StageManager.getInstance().showMainLayout());
+        loginTask.setOnFailed(e -> {
+            Throwable ex = loginTask.getException();
+            setLoadingState(false);
+            if (ex instanceof DatabaseConnectionException) {
+                LOGGER.log(Level.WARNING, "Database connection failure during login: " + ex.getMessage());
+                showError("Cannot connect to local database. Please ensure MySQL is running.");
+            } else if (ex instanceof AppException) {
+                LOGGER.warning("Authentication failed: " + ex.getMessage());
+                showError(ex.getMessage());
+            } else {
+                LOGGER.log(Level.SEVERE, "Unexpected error during login", ex);
+                showError("An unexpected error occurred during login. Please try again.");
+            }
+        });
 
-        } catch (DatabaseConnectionException e) {
-            LOGGER.log(Level.WARNING, "Database connection failure during login: " + e.getMessage());
-            showError("Cannot connect to local database. Please ensure MySQL is running.");
-            setLoadingState(false);
-        } catch (AppException e) {
-            LOGGER.warning("Authentication failed: " + e.getMessage());
-            showError(e.getMessage());
-            setLoadingState(false);
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Unexpected error during login: " + e.getMessage(), e);
-            showError("An unexpected error occurred during login. Please try again.");
-            setLoadingState(false);
-        }
+        Thread worker = new Thread(loginTask, "login-auth-worker");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     @FXML

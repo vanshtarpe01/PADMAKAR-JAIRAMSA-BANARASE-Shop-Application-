@@ -5,8 +5,6 @@ import com.bajimandi.pjb.model.FarmerBill;
 import com.bajimandi.pjb.service.FarmerBillingService;
 import com.bajimandi.pjb.service.FarmerService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
-import com.bajimandi.pjb.util.DateTimeUtil;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -16,7 +14,6 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -84,6 +81,9 @@ public class FarmerBillingController {
     // --- State ---
     private final ObservableList<FarmerBill> billsList = FXCollections.observableArrayList();
     private final ObservableList<Farmer> activeFarmers = FXCollections.observableArrayList();
+    private final java.util.concurrent.atomic.AtomicLong billsLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
+    private boolean isResettingFilters = false;
+    private javafx.animation.PauseTransition searchDebounce;
 
     @FXML
     public void initialize() {
@@ -101,14 +101,14 @@ public class FarmerBillingController {
                 "All Statuses", "Finalized Only", "Drafts Only", "Cancelled Only"
         ));
         cmbStatusFilter.setValue("All Statuses");
-        cmbStatusFilter.valueProperty().addListener((obs, o, n) -> loadBillsAsync());
+        cmbStatusFilter.valueProperty().addListener((obs, o, n) -> { if (!isResettingFilters) loadBillsAsync(); });
 
         // Sort By
         cmbSortBy.setItems(FXCollections.observableArrayList(
                 "Newest Date First", "Oldest Date First", "Highest Net Payable", "Bill Number (Desc)"
         ));
         cmbSortBy.setValue("Newest Date First");
-        cmbSortBy.valueProperty().addListener((obs, o, n) -> loadBillsAsync());
+        cmbSortBy.valueProperty().addListener((obs, o, n) -> { if (!isResettingFilters) loadBillsAsync(); });
 
         // Farmer Filter
         cmbFarmerFilter.setConverter(new StringConverter<>() {
@@ -123,14 +123,24 @@ public class FarmerBillingController {
                 return null;
             }
         });
-        cmbFarmerFilter.valueProperty().addListener((obs, o, n) -> loadBillsAsync());
+        cmbFarmerFilter.valueProperty().addListener((obs, o, n) -> { if (!isResettingFilters) loadBillsAsync(); });
 
         // Date Pickers
-        dpFromDate.valueProperty().addListener((obs, o, n) -> loadBillsAsync());
-        dpToDate.valueProperty().addListener((obs, o, n) -> loadBillsAsync());
+        dpFromDate.valueProperty().addListener((obs, o, n) -> { if (!isResettingFilters) loadBillsAsync(); });
+        dpToDate.valueProperty().addListener((obs, o, n) -> { if (!isResettingFilters) loadBillsAsync(); });
 
-        // Search text change listener
-        txtSearch.setOnAction(e -> loadBillsAsync());
+        // Search debounce + Enter trigger
+        searchDebounce = new javafx.animation.PauseTransition(javafx.util.Duration.millis(260));
+        searchDebounce.setOnFinished(e -> loadBillsAsync());
+        txtSearch.textProperty().addListener((obs, o, n) -> {
+            if (!isResettingFilters) {
+                searchDebounce.playFromStart();
+            }
+        });
+        txtSearch.setOnAction(e -> {
+            searchDebounce.stop();
+            loadBillsAsync();
+        });
     }
 
     private void setupTable() {
@@ -173,18 +183,29 @@ public class FarmerBillingController {
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || getIndex() >= getTableView().getItems().size()) {
+                TableRow<FarmerBill> row = getTableRow();
+                FarmerBill bill = (row != null) ? row.getItem() : null;
+                if (empty || bill == null) {
                     setGraphic(null);
                 } else {
-                    FarmerBill bill = getTableView().getItems().get(getIndex());
-                    String status = bill.getStatus() != null ? bill.getStatus() : "DRAFT";
-                    badge.setText(status);
-
                     if (bill.isFinalized()) {
-                        badge.setStyle("-fx-background-color: #d1fae5; -fx-text-fill: #065f46; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 10px; -fx-border-color: #a7f3d0; -fx-border-radius: 10px;");
+                        BigDecimal paid = bill.getAmountPaid();
+                        BigDecimal net = bill.getNetPayable();
+                        if (paid.compareTo(net) >= 0 && net.compareTo(BigDecimal.ZERO) > 0) {
+                            badge.setText("PAID");
+                            badge.setStyle("-fx-background-color: #d1fae5; -fx-text-fill: #065f46; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 10px; -fx-border-color: #a7f3d0; -fx-border-radius: 10px;");
+                        } else if (paid.compareTo(BigDecimal.ZERO) > 0) {
+                            badge.setText("PARTIAL");
+                            badge.setStyle("-fx-background-color: #fef3c7; -fx-text-fill: #b45309; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 10px; -fx-border-color: #fde68a; -fx-border-radius: 10px;");
+                        } else {
+                            badge.setText("UNPAID");
+                            badge.setStyle("-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 10px; -fx-border-color: #fca5a5; -fx-border-radius: 10px;");
+                        }
                     } else if (bill.isCancelled()) {
-                        badge.setStyle("-fx-background-color: #fee2e2; -fx-text-fill: #991b1b; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 10px; -fx-border-color: #fca5a5; -fx-border-radius: 10px;");
+                        badge.setText("CANCELLED");
+                        badge.setStyle("-fx-background-color: #f1f5f9; -fx-text-fill: #64748b; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 10px; -fx-border-color: #cbd5e1; -fx-border-radius: 10px;");
                     } else {
+                        badge.setText("DRAFT");
                         badge.setStyle("-fx-background-color: #fef3c7; -fx-text-fill: #b45309; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 10px; -fx-border-color: #fde68a; -fx-border-radius: 10px;");
                     }
                     setGraphic(badge);
@@ -209,38 +230,39 @@ public class FarmerBillingController {
                 btnPrint.setStyle("-fx-font-size: 11px; -fx-padding: 3px 7px; -fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-cursor: hand;");
 
                 btnView.setOnAction(e -> {
-                    FarmerBill b = getTableView().getItems().get(getIndex());
-                    openBillDialog(b);
+                    TableRow<FarmerBill> row = getTableRow();
+                    if (row != null && row.getItem() != null) openBillDialog(row.getItem());
                 });
 
                 btnEdit.setOnAction(e -> {
-                    FarmerBill b = getTableView().getItems().get(getIndex());
-                    openBillDialog(b);
+                    TableRow<FarmerBill> row = getTableRow();
+                    if (row != null && row.getItem() != null) openBillDialog(row.getItem());
                 });
 
                 btnCancel.setOnAction(e -> {
-                    FarmerBill b = getTableView().getItems().get(getIndex());
-                    handleCancelBill(b);
+                    TableRow<FarmerBill> row = getTableRow();
+                    if (row != null && row.getItem() != null) handleCancelBill(row.getItem());
                 });
 
                 btnDelete.setOnAction(e -> {
-                    FarmerBill b = getTableView().getItems().get(getIndex());
-                    handleDeleteDraft(b);
+                    TableRow<FarmerBill> row = getTableRow();
+                    if (row != null && row.getItem() != null) handleDeleteDraft(row.getItem());
                 });
 
                 btnPrint.setOnAction(e -> {
-                    FarmerBill b = getTableView().getItems().get(getIndex());
-                    handlePrintBill(b);
+                    TableRow<FarmerBill> row = getTableRow();
+                    if (row != null && row.getItem() != null) handlePrintBill(row.getItem());
                 });
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || getIndex() >= getTableView().getItems().size()) {
+                TableRow<FarmerBill> row = getTableRow();
+                FarmerBill bill = (row != null) ? row.getItem() : null;
+                if (empty || bill == null) {
                     setGraphic(null);
                 } else {
-                    FarmerBill bill = getTableView().getItems().get(getIndex());
                     actionBox.getChildren().clear();
 
                     actionBox.getChildren().add(btnView);
@@ -259,7 +281,15 @@ public class FarmerBillingController {
         tblBills.setItems(billsList);
     }
 
+    public void refreshOnShow() {
+        loadActiveFarmersAsync();
+        loadBillsAsync();
+    }
+
     private void loadActiveFarmersAsync() {
+        Farmer prev = cmbFarmerFilter.getValue();
+        Long prevId = (prev != null) ? prev.getId() : null;
+
         Task<List<Farmer>> task = new Task<>() {
             @Override
             protected List<Farmer> call() {
@@ -268,14 +298,23 @@ public class FarmerBillingController {
 
             @Override
             protected void succeeded() {
-                activeFarmers.clear();
-                Farmer all = new Farmer();
-                all.setId(null);
-                all.setName("All Farmers");
-                activeFarmers.add(all);
-                activeFarmers.addAll(getValue());
-                cmbFarmerFilter.setItems(activeFarmers);
-                cmbFarmerFilter.setValue(all);
+                isResettingFilters = true;
+                try {
+                    activeFarmers.clear();
+                    Farmer all = new Farmer();
+                    all.setId(null);
+                    all.setName("All Farmers");
+                    activeFarmers.add(all);
+                    activeFarmers.addAll(getValue());
+                    cmbFarmerFilter.setItems(activeFarmers);
+                    Farmer match = all;
+                    if (prevId != null) {
+                        match = activeFarmers.stream().filter(f -> java.util.Objects.equals(f.getId(), prevId)).findFirst().orElse(all);
+                    }
+                    cmbFarmerFilter.setValue(match);
+                } finally {
+                    isResettingFilters = false;
+                }
             }
         };
         Thread t = new Thread(task, "billing-farmers-filter");
@@ -284,6 +323,14 @@ public class FarmerBillingController {
     }
 
     public void loadBillsAsync() {
+        LocalDate fromDate = dpFromDate.getValue();
+        LocalDate toDate = dpToDate.getValue();
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            showAlert(Alert.AlertType.WARNING, "Invalid Date Range", "From Date cannot be after To Date.");
+            return;
+        }
+
+        final long seq = billsLoadSeq.incrementAndGet();
         boxLoading.setVisible(true);
         boxLoading.setManaged(true);
         btnRefresh.setDisable(true);
@@ -302,9 +349,6 @@ public class FarmerBillingController {
 
         Farmer selectedFarmer = cmbFarmerFilter.getValue();
         Long farmerId = (selectedFarmer != null && selectedFarmer.getId() != null) ? selectedFarmer.getId() : null;
-
-        LocalDate fromDate = dpFromDate.getValue();
-        LocalDate toDate = dpToDate.getValue();
 
         String sortOption = cmbSortBy.getValue();
         String sortBy = "DATE_DESC";
@@ -327,6 +371,7 @@ public class FarmerBillingController {
 
             @Override
             protected void succeeded() {
+                if (billsLoadSeq.get() != seq) return;
                 boxLoading.setVisible(false);
                 boxLoading.setManaged(false);
                 btnRefresh.setDisable(false);
@@ -339,6 +384,7 @@ public class FarmerBillingController {
 
             @Override
             protected void failed() {
+                if (billsLoadSeq.get() != seq) return;
                 boxLoading.setVisible(false);
                 boxLoading.setManaged(false);
                 btnRefresh.setDisable(false);
@@ -388,20 +434,26 @@ public class FarmerBillingController {
 
     @FXML
     private void handleClearFilters() {
-        txtSearch.clear();
-        cmbStatusFilter.setValue("All Statuses");
-        cmbSortBy.setValue("Newest Date First");
-        dpFromDate.setValue(null);
-        dpToDate.setValue(null);
-        if (!activeFarmers.isEmpty()) {
-            cmbFarmerFilter.setValue(activeFarmers.get(0));
+        isResettingFilters = true;
+        try {
+            if (searchDebounce != null) searchDebounce.stop();
+            txtSearch.clear();
+            cmbStatusFilter.setValue("All Statuses");
+            cmbSortBy.setValue("Newest Date First");
+            dpFromDate.setValue(null);
+            dpToDate.setValue(null);
+            if (!activeFarmers.isEmpty()) {
+                cmbFarmerFilter.setValue(activeFarmers.get(0));
+            }
+        } finally {
+            isResettingFilters = false;
         }
         loadBillsAsync();
     }
 
     @FXML
     private void handleRefresh() {
-        loadBillsAsync();
+        refreshOnShow();
     }
 
     @FXML
@@ -410,18 +462,30 @@ public class FarmerBillingController {
     }
 
     private void openBillDialog(FarmerBill bill) {
+        if (bill != null && bill.getId() != null) {
+            Task<FarmerBill> loadTask = new Task<>() {
+                @Override
+                protected FarmerBill call() {
+                    return billingService.getBillById(bill.getId()).orElse(bill);
+                }
+            };
+            loadTask.setOnSucceeded(e -> launchBillDialogModal(loadTask.getValue()));
+            loadTask.setOnFailed(e -> showAlert(Alert.AlertType.ERROR, "Load Error",
+                    com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(loadTask.getException(), "opening bill details")));
+            Thread t = new Thread(loadTask, "open-bill-dialog");
+            t.setDaemon(true);
+            t.start();
+        } else {
+            launchBillDialogModal(null);
+        }
+    }
+
+    private void launchBillDialogModal(FarmerBill fullBill) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/bajimandi/pjb/view/fxml/farmer-bill-form-dialog.fxml"));
             Parent root = loader.load();
 
             FarmerBillFormDialogController controller = loader.getController();
-
-            // If existing bill, retrieve full bill with items and expenses from service
-            FarmerBill fullBill = null;
-            if (bill != null && bill.getId() != null) {
-                fullBill = billingService.getBillById(bill.getId()).orElse(bill);
-            }
-
             controller.setBill(fullBill);
             controller.setOnSaveSuccess(saved -> loadBillsAsync());
 
@@ -429,10 +493,7 @@ public class FarmerBillingController {
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setTitle(fullBill == null ? "New Farmer Bill (Patti)" :
                     (fullBill.isFinalized() ? "View Finalized Bill #" + fullBill.getBillNo() : "Edit Draft Bill #" + fullBill.getBillNo()));
-            stage.setScene(new Scene(root));
-            stage.setResizable(true);
-            stage.setMinWidth(920);
-            stage.setMinHeight(620);
+            StageManager.getInstance().configureModalStage(stage, root, 1040, 710, 880, 580);
             stage.showAndWait();
 
         } catch (IOException e) {
@@ -444,40 +505,64 @@ public class FarmerBillingController {
     private void handleCancelBill(FarmerBill bill) {
         if (bill == null || bill.getId() == null) return;
 
-        // 1. Check if bill has allocated payments
-        if (billingService.hasAllocatedPayments(bill.getId())) {
-            BigDecimal allocated = billingService.getAllocatedPaymentAmount(bill.getId());
-            String errorMsg = String.format("Cannot cancel Bill #%s:\n\n" +
-                    "It has %s in allocated payments from the farmer ledger.\n\n" +
-                    "Allocated payments must be reversed or unallocated in the Payments module before this bill can be cancelled.",
-                    bill.getBillNo(), CurrencyFormatter.format(allocated));
-            showAlert(Alert.AlertType.ERROR, "Cancellation Blocked", errorMsg);
-            return;
-        }
-
-        // 2. Prompt for mandatory cancellation reason
-        TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("Cancel Finalized Bill");
-        dialog.setHeaderText("Cancel Bill #" + bill.getBillNo() + " (रद्द करा)");
-        dialog.setContentText("Enter mandatory cancellation reason:\n(e.g., Auction cancelled, Produce rejected, Entry error)");
-
-        Optional<String> result = dialog.showAndWait();
-        if (result.isPresent()) {
-            String reason = result.get().trim();
-            if (reason.isBlank()) {
-                showAlert(Alert.AlertType.WARNING, "Reason Required", "Cancellation reason cannot be empty.");
+        Task<BigDecimal> checkTask = new Task<>() {
+            @Override
+            protected BigDecimal call() {
+                if (billingService.hasAllocatedPayments(bill.getId())) {
+                    return billingService.getAllocatedPaymentAmount(bill.getId());
+                }
+                return null;
+            }
+        };
+        checkTask.setOnSucceeded(ev -> {
+            BigDecimal allocated = checkTask.getValue();
+            if (allocated != null) {
+                String errorMsg = String.format("Cannot cancel Bill #%s:\n\n" +
+                        "It has %s in allocated payments from the farmer ledger.\n\n" +
+                        "Allocated payments must be reversed or unallocated in the Payments module before this bill can be cancelled.",
+                        bill.getBillNo(), CurrencyFormatter.format(allocated));
+                showAlert(Alert.AlertType.ERROR, "Cancellation Blocked", errorMsg);
                 return;
             }
 
-            try {
-                billingService.cancelBill(bill.getId(), reason);
-                showAlert(Alert.AlertType.INFORMATION, "Bill Cancelled", "Bill #" + bill.getBillNo() + " has been cancelled.");
-                loadBillsAsync();
-            } catch (Exception e) {
-                LOGGER.log(Level.SEVERE, "Failed cancelling bill: " + e.getMessage(), e);
-                showAlert(Alert.AlertType.ERROR, "Cancellation Error", e.getMessage());
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle("Cancel Finalized Bill");
+            dialog.setHeaderText("Cancel Bill #" + bill.getBillNo());
+            dialog.setContentText("Enter mandatory cancellation reason:\n(e.g., Auction cancelled, Produce rejected, Entry error)");
+
+            Optional<String> result = dialog.showAndWait();
+            if (result.isPresent()) {
+                String reason = result.get().trim();
+                if (reason.isBlank()) {
+                    showAlert(Alert.AlertType.WARNING, "Reason Required", "Cancellation reason cannot be empty.");
+                    return;
+                }
+                Task<Void> cancelTask = new Task<>() {
+                    @Override
+                    protected Void call() {
+                        billingService.cancelBill(bill.getId(), reason);
+                        return null;
+                    }
+                };
+                cancelTask.setOnSucceeded(e2 -> {
+                    showAlert(Alert.AlertType.INFORMATION, "Bill Cancelled", "Bill #" + bill.getBillNo() + " has been cancelled.");
+                    loadBillsAsync();
+                });
+                cancelTask.setOnFailed(e2 -> {
+                    LOGGER.log(Level.SEVERE, "Failed cancelling bill", cancelTask.getException());
+                    showAlert(Alert.AlertType.ERROR, "Cancellation Error",
+                            com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(cancelTask.getException(), "cancelling bill"));
+                });
+                Thread ct = new Thread(cancelTask, "cancel-bill");
+                ct.setDaemon(true);
+                ct.start();
             }
-        }
+        });
+        checkTask.setOnFailed(ev -> showAlert(Alert.AlertType.ERROR, "Check Error",
+                com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(checkTask.getException(), "checking bill payment allocations")));
+        Thread t = new Thread(checkTask, "check-bill-allocations");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void handleDeleteDraft(FarmerBill bill) {
@@ -490,37 +575,56 @@ public class FarmerBillingController {
 
         Optional<ButtonType> res = alert.showAndWait();
         if (res.isPresent() && res.get() == ButtonType.OK) {
-            try {
-                billingService.deleteDraft(bill.getId());
-                loadBillsAsync();
-            } catch (Exception e) {
-                showAlert(Alert.AlertType.ERROR, "Deletion Error", e.getMessage());
-            }
+            Task<Void> delTask = new Task<>() {
+                @Override
+                protected Void call() {
+                    billingService.deleteDraft(bill.getId());
+                    return null;
+                }
+            };
+            delTask.setOnSucceeded(e -> loadBillsAsync());
+            delTask.setOnFailed(e -> showAlert(Alert.AlertType.ERROR, "Deletion Error",
+                    com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(delTask.getException(), "deleting draft bill")));
+            Thread t = new Thread(delTask, "delete-draft-bill");
+            t.setDaemon(true);
+            t.start();
         }
     }
 
     private void handlePrintBill(FarmerBill bill) {
         if (bill == null || bill.getId() == null) return;
-        try {
-            FarmerBill fullBill = billingService.getBillById(bill.getId()).orElse(bill);
-            FileChooser fileChooser = new FileChooser();
-            fileChooser.setTitle("Save Farmer Mandi Bill PDF");
-            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Documents (*.pdf)", "*.pdf"));
-            String safeBillNo = fullBill.getBillNo().replaceAll("[^a-zA-Z0-9_-]", "_");
-            fileChooser.setInitialFileName("MandiBill_" + safeBillNo + ".pdf");
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Save Farmer Mandi Bill PDF");
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Documents (*.pdf)", "*.pdf"));
+        String safeBillNo = bill.getBillNo() != null ? bill.getBillNo().replaceAll("[^a-zA-Z0-9_-]", "_") : "Bill";
+        fileChooser.setInitialFileName("MandiBill_" + safeBillNo + ".pdf");
 
-            Window window = (tblBills != null && tblBills.getScene() != null) ? tblBills.getScene().getWindow() : null;
-            File file = fileChooser.showSaveDialog(window);
-            if (file != null) {
+        Window window = (tblBills != null && tblBills.getScene() != null) ? tblBills.getScene().getWindow() : null;
+        File file = fileChooser.showSaveDialog(window);
+        if (file == null) return;
+
+        Task<File> pdfTask = new Task<>() {
+            @Override
+            protected File call() {
+                FarmerBill fullBill = billingService.getBillById(bill.getId()).orElse(bill);
                 PdfReportService.getInstance().exportFarmerBillPdf(fullBill, file);
-                showAlert(Alert.AlertType.INFORMATION, "PDF Generated",
-                        "Farmer mandi bill PDF saved successfully to:\n" + file.getAbsolutePath());
-                PdfReportService.getInstance().openPdf(file);
+                return file;
             }
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed printing farmer bill: " + e.getMessage(), e);
-            showAlert(Alert.AlertType.ERROR, "Print Error", "Failed generating farmer bill PDF: " + e.getMessage());
-        }
+        };
+        pdfTask.setOnSucceeded(e -> {
+            File out = pdfTask.getValue();
+            showAlert(Alert.AlertType.INFORMATION, "PDF Generated",
+                    "Farmer mandi bill PDF saved successfully to:\n" + out.getAbsolutePath());
+            PdfReportService.getInstance().openPdf(out);
+        });
+        pdfTask.setOnFailed(e -> {
+            LOGGER.log(Level.SEVERE, "Failed printing farmer bill", pdfTask.getException());
+            showAlert(Alert.AlertType.ERROR, "Print Error",
+                    com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(pdfTask.getException(), "generating farmer bill PDF"));
+        });
+        Thread t = new Thread(pdfTask, "bill-list-pdf");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void showAlert(Alert.AlertType type, String title, String content) {

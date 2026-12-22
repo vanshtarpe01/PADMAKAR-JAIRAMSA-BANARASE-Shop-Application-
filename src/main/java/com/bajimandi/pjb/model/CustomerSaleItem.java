@@ -1,6 +1,7 @@
 package com.bajimandi.pjb.model;
 
 import com.bajimandi.pjb.util.CurrencyFormatter;
+import com.bajimandi.pjb.util.FinancialCalculator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -19,10 +20,14 @@ public class CustomerSaleItem {
     private Long saleId;
     private Long commodityId;
     private String commodityName; // Joined for UI display
+    private String commodityLocalName;
     private Long categoryId;
     private String categoryName;
+    private String categoryMarathiName;
+    private int bagCount = 0;
     private BigDecimal quantityKg = BigDecimal.ZERO;
     private BigDecimal ratePer10Kg = BigDecimal.ZERO;
+    private String rateUnit = RateUnit.PER_10_KG.getCode();
     private BigDecimal lineTotal = BigDecimal.ZERO;
 
     public CustomerSaleItem() {
@@ -61,20 +66,16 @@ public class CustomerSaleItem {
         this.lineTotal = (lineTotal != null) ? lineTotal.setScale(2, RoundingMode.HALF_UP) : calculateLineTotal(this.quantityKg, this.ratePer10Kg);
     }
 
-    /**
-     * Mandi formula: Line Total = (Quantity in KG / 10) * Rate per 10 KG
-     */
     public static BigDecimal calculateLineTotal(BigDecimal qtyKg, BigDecimal rate10Kg) {
-        if (qtyKg == null || rate10Kg == null || qtyKg.compareTo(BigDecimal.ZERO) <= 0 || rate10Kg.compareTo(BigDecimal.ZERO) < 0) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        }
-        return qtyKg.divide(BigDecimal.TEN, 4, RoundingMode.HALF_UP)
-                .multiply(rate10Kg)
-                .setScale(2, RoundingMode.HALF_UP);
+        return calculateLineTotal(0, qtyKg, rate10Kg, RateUnit.PER_10_KG);
+    }
+
+    public static BigDecimal calculateLineTotal(int bagCount, BigDecimal qtyKg, BigDecimal rate, RateUnit rateUnit) {
+        return FinancialCalculator.calculateProduceLineTotal(bagCount, qtyKg, rate, rateUnit);
     }
 
     public void recalculateLineTotal() {
-        this.lineTotal = calculateLineTotal(this.quantityKg, this.ratePer10Kg);
+        this.lineTotal = calculateLineTotal(this.bagCount, this.quantityKg, this.ratePer10Kg, getRateUnitEnum());
     }
 
     // --- Getters & Setters ---
@@ -127,11 +128,45 @@ public class CustomerSaleItem {
         this.categoryName = (categoryName != null && !categoryName.isBlank()) ? categoryName.trim() : null;
     }
 
+    public String getCommodityLocalName() {
+        return commodityLocalName;
+    }
+
+    public void setCommodityLocalName(String commodityLocalName) {
+        this.commodityLocalName = commodityLocalName;
+    }
+
+    public String getCategoryMarathiName() {
+        return categoryMarathiName;
+    }
+
+    public void setCategoryMarathiName(String categoryMarathiName) {
+        this.categoryMarathiName = (categoryMarathiName != null && !categoryMarathiName.isBlank()) ? categoryMarathiName.trim() : null;
+    }
+
+    public String getCommodityDisplayName() {
+        return com.bajimandi.pjb.util.BilingualNameFormatter.format(getCommodityName(), commodityLocalName);
+    }
+
+    public String getCategoryDisplayName() {
+        return com.bajimandi.pjb.util.BilingualNameFormatter.format(categoryName, categoryMarathiName);
+    }
+
     public String getCommodityWithCategory() {
-        if (categoryName != null && !categoryName.isBlank()) {
-            return getCommodityName() + " [" + categoryName + "]";
+        String cat = getCategoryDisplayName();
+        if (!cat.isBlank()) {
+            return getCommodityDisplayName() + " [" + cat + "]";
         }
-        return getCommodityName();
+        return getCommodityDisplayName();
+    }
+
+    public int getBagCount() {
+        return bagCount;
+    }
+
+    public void setBagCount(int bagCount) {
+        this.bagCount = Math.max(0, bagCount);
+        recalculateLineTotal();
     }
 
     public BigDecimal getQuantityKg() {
@@ -152,6 +187,24 @@ public class CustomerSaleItem {
         recalculateLineTotal();
     }
 
+    public String getRateUnit() {
+        return RateUnit.fromCode(rateUnit).getCode();
+    }
+
+    public RateUnit getRateUnitEnum() {
+        return RateUnit.fromCode(rateUnit);
+    }
+
+    public void setRateUnit(String rateUnit) {
+        this.rateUnit = RateUnit.fromCode(rateUnit).getCode();
+        recalculateLineTotal();
+    }
+
+    public void setRateUnit(RateUnit rateUnit) {
+        this.rateUnit = (rateUnit != null ? rateUnit : RateUnit.PER_10_KG).getCode();
+        recalculateLineTotal();
+    }
+
     public BigDecimal getLineTotal() {
         return lineTotal != null ? lineTotal : BigDecimal.ZERO;
     }
@@ -163,11 +216,14 @@ public class CustomerSaleItem {
     // --- Formatted Presentation Helpers ---
 
     public String getFormattedQuantity() {
+        if (getRateUnitEnum() == RateUnit.PER_BAG && getQuantityKg().compareTo(BigDecimal.ZERO) <= 0) {
+            return "-";
+        }
         return String.format("%.3f KG", getQuantityKg().doubleValue());
     }
 
     public String getFormattedRate() {
-        return CurrencyFormatter.format(getRatePer10Kg()) + " / 10 KG";
+        return CurrencyFormatter.format(getRatePer10Kg()) + " " + getRateUnitEnum().getShortSuffix();
     }
 
     public String getFormattedLineTotal() {

@@ -1,6 +1,7 @@
 package com.bajimandi.pjb.model;
 
 import com.bajimandi.pjb.util.CurrencyFormatter;
+import com.bajimandi.pjb.util.FinancialCalculator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -17,11 +18,13 @@ public class BillItem {
     private int bagCount = 0;
     private BigDecimal netWeightKg = BigDecimal.ZERO;
     private BigDecimal ratePer10kg = BigDecimal.ZERO;
+    private String rateUnit = RateUnit.PER_10_KG.getCode();
     private BigDecimal lineTotal = BigDecimal.ZERO;
 
     // Presentation / Denormalized fields
     private Long categoryId;
     private String categoryName;
+    private String categoryMarathiName;
     private String commodityName;
     private String commodityLocalName;
     private String commodityUnit = "KG";
@@ -44,15 +47,12 @@ public class BillItem {
     }
 
     public void calculateLineTotal() {
-        if (netWeightKg == null || ratePer10kg == null ||
-                netWeightKg.compareTo(BigDecimal.ZERO) <= 0 || ratePer10kg.compareTo(BigDecimal.ZERO) <= 0) {
+        if (ratePer10kg == null || ratePer10kg.compareTo(BigDecimal.ZERO) <= 0) {
             this.lineTotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             return;
         }
-
-        // (net_weight_kg / 10) * rate_per_10kg
-        BigDecimal tenKgUnits = netWeightKg.divide(new BigDecimal("10"), 6, RoundingMode.HALF_UP);
-        this.lineTotal = tenKgUnits.multiply(ratePer10kg).setScale(2, RoundingMode.HALF_UP);
+        this.lineTotal = FinancialCalculator.calculateProduceLineTotal(
+                bagCount, netWeightKg, ratePer10kg, getRateUnitEnum());
     }
 
     // --- Accessors ---
@@ -95,6 +95,7 @@ public class BillItem {
 
     public void setBagCount(int bagCount) {
         this.bagCount = Math.max(0, bagCount);
+        calculateLineTotal();
     }
 
     public BigDecimal getNetWeightKg() {
@@ -112,6 +113,24 @@ public class BillItem {
 
     public void setRatePer10kg(BigDecimal ratePer10kg) {
         this.ratePer10kg = (ratePer10kg != null) ? ratePer10kg.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+        calculateLineTotal();
+    }
+
+    public String getRateUnit() {
+        return RateUnit.fromCode(rateUnit).getCode();
+    }
+
+    public RateUnit getRateUnitEnum() {
+        return RateUnit.fromCode(rateUnit);
+    }
+
+    public void setRateUnit(String rateUnit) {
+        this.rateUnit = RateUnit.fromCode(rateUnit).getCode();
+        calculateLineTotal();
+    }
+
+    public void setRateUnit(RateUnit rateUnit) {
+        this.rateUnit = (rateUnit != null ? rateUnit : RateUnit.PER_10_KG).getCode();
         calculateLineTotal();
     }
 
@@ -159,9 +178,22 @@ public class BillItem {
         this.categoryName = (categoryName != null && !categoryName.isBlank()) ? categoryName.trim() : null;
     }
 
+    public String getCategoryMarathiName() {
+        return categoryMarathiName;
+    }
+
+    public void setCategoryMarathiName(String categoryMarathiName) {
+        this.categoryMarathiName = (categoryMarathiName != null && !categoryMarathiName.isBlank()) ? categoryMarathiName.trim() : null;
+    }
+
+    public String getCategoryDisplayName() {
+        return com.bajimandi.pjb.util.BilingualNameFormatter.format(categoryName, categoryMarathiName);
+    }
+
     public String getCommodityWithCategory() {
-        if (categoryName != null && !categoryName.isBlank()) {
-            return getDisplayName() + " [" + categoryName + "]";
+        String cat = getCategoryDisplayName();
+        if (!cat.isBlank()) {
+            return getDisplayName() + " [" + cat + "]";
         }
         return getDisplayName();
     }
@@ -177,7 +209,7 @@ public class BillItem {
     }
 
     public String getFormattedRate() {
-        return CurrencyFormatter.format(getRatePer10kg());
+        return CurrencyFormatter.format(getRatePer10kg()) + " " + getRateUnitEnum().getShortSuffix();
     }
 
     public String getFormattedLineTotal() {
@@ -185,10 +217,7 @@ public class BillItem {
     }
 
     public String getDisplayName() {
-        if (commodityLocalName != null && !commodityLocalName.isBlank()) {
-            return getCommodityName() + " (" + commodityLocalName + ")";
-        }
-        return getCommodityName();
+        return com.bajimandi.pjb.util.BilingualNameFormatter.format(getCommodityName(), commodityLocalName);
     }
 }
 

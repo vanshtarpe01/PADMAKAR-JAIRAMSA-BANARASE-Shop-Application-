@@ -43,30 +43,30 @@
                     styleClass="btn, btn-secondary" prefHeight="36.0"/>
 
             <!-- New Payment Button -->
-            <Button fx:id="btnAddPayment" text="+ Record Payment (देयक नोंदवा)" onAction="#handleNewPayment"
-                    styleClass="btn, btn-success" prefHeight="36.0"/>
+            <Button fx:id="btnAddPayment" text="+ Record Payment" onAction="#handleNewPayment"
+                    styleClass="btn, btn-success" prefHeight="38.0"/>
         </HBox>
 
         <!-- Row 2: Customer, Date Range, Sort -->
-        <HBox spacing="12.0" alignment="CENTER_LEFT">
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
             <!-- Customer Filter -->
-            <Label text="Customer:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <ComboBox fx:id="cmbCustomerFilter" prefWidth="240.0" prefHeight="32.0" promptText="All Customers"/>
+            <Label text="Customer:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <ComboBox fx:id="cmbCustomerFilter" prefWidth="185.0" HBox.hgrow="ALWAYS" prefHeight="32.0" promptText="All Customers"/>
 
             <!-- From Date -->
-            <Label text="From:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <DatePicker fx:id="dpFromDate" prefWidth="135.0" prefHeight="32.0"/>
+            <Label text="From:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <DatePicker fx:id="dpFromDate" prefWidth="122.0" prefHeight="32.0"/>
 
             <!-- To Date -->
-            <Label text="To:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <DatePicker fx:id="dpToDate" prefWidth="135.0" prefHeight="32.0"/>
+            <Label text="To:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <DatePicker fx:id="dpToDate" prefWidth="122.0" prefHeight="32.0"/>
 
             <!-- Sort By -->
-            <Label text="Sort:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-            <ComboBox fx:id="cmbSortBy" prefWidth="160.0" prefHeight="32.0"/>
+            <Label text="Sort:" minWidth="-Infinity" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
+            <ComboBox fx:id="cmbSortBy" prefWidth="150.0" prefHeight="32.0"/>
 
             <!-- Reset Filters -->
-            <Button fx:id="btnClearFilters" text="Reset Filters" onAction="#handleClearFilters"
+            <Button fx:id="btnClearFilters" text="Reset Filters" minWidth="-Infinity" onAction="#handleClearFilters"
                     style="-fx-background-color: transparent; -fx-text-fill: #64748b; -fx-cursor: hand; -fx-font-size: 11px;"/>
         </HBox>
     </VBox>
@@ -128,7 +128,7 @@
                              style="-fx-alignment: CENTER; -fx-font-family: monospace; -fx-font-weight: bold;"/>
                 <TableColumn fx:id="colDate" text="Date" prefWidth="95.0"
                              style="-fx-alignment: CENTER;"/>
-                <TableColumn fx:id="colCustomer" text="Customer &amp; Business / ग्राहक" prefWidth="200.0"/>
+                <TableColumn fx:id="colCustomer" text="Customer &amp; Business" prefWidth="200.0"/>
                 <TableColumn fx:id="colAmount" text="Amount Received (₹)" prefWidth="140.0"
                              style="-fx-alignment: CENTER_RIGHT; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
                 <TableColumn fx:id="colPaymentMode" text="Mode" prefWidth="80.0"

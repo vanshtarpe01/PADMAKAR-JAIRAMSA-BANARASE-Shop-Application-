@@ -83,8 +83,9 @@ CREATE TABLE IF NOT EXISTS `bill_items` (
     `bill_id` BIGINT NOT NULL,
     `commodity_id` BIGINT NOT NULL,
     `bag_count` INT NOT NULL DEFAULT 0,
-    `net_weight_kg` DECIMAL(10, 3) NOT NULL,
+    `net_weight_kg` DECIMAL(10, 3) NOT NULL DEFAULT 0.000,
     `rate_per_10kg` DECIMAL(12, 2) NOT NULL,
+    `rate_unit` VARCHAR(20) NOT NULL DEFAULT 'PER_10_KG',
     `line_total` DECIMAL(12, 2) NOT NULL,
     CONSTRAINT `fk_bill_items_bill`
         FOREIGN KEY (`bill_id`) REFERENCES `bills` (`bill_id`)
@@ -177,8 +178,10 @@ CREATE TABLE IF NOT EXISTS `customer_sale_items` (
     `sale_item_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `sale_id` BIGINT NOT NULL,
     `commodity_id` BIGINT NOT NULL,
-    `quantity_kg` DECIMAL(10, 3) NOT NULL,
+    `bag_count` INT NOT NULL DEFAULT 0,
+    `quantity_kg` DECIMAL(10, 3) NOT NULL DEFAULT 0.000,
     `rate_per_10kg` DECIMAL(12, 2) NOT NULL,
+    `rate_unit` VARCHAR(20) NOT NULL DEFAULT 'PER_10_KG',
     `line_total` DECIMAL(12, 2) NOT NULL,
     CONSTRAINT `fk_sale_items_sale`
         FOREIGN KEY (`sale_id`) REFERENCES `customer_sales` (`sale_id`)

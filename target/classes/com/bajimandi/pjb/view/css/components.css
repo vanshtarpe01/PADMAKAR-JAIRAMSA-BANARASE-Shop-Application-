@@ -16,14 +16,14 @@
 }
 
 .card-title {
-    -fx-font-size: 15px;
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-text-fill: #0f172a;
 }
 
 .card-subtitle {
-    -fx-font-size: 12px;
-    -fx-text-fill: #64748b;
+    -fx-font-size: 15px;
+    -fx-text-fill: #475569;
 }
 
 /* --- KPI Summary Metric Cards --- */
@@ -33,8 +33,8 @@
     -fx-border-color: #e2e8f0;
     -fx-border-radius: 8px;
     -fx-border-width: 1px;
-    -fx-padding: 16px 18px;
-    -fx-spacing: 6px;
+    -fx-padding: 18px 20px;
+    -fx-spacing: 8px;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.03), 4, 0, 0, 1);
 }
 
@@ -44,24 +44,24 @@
 }
 
 .kpi-title {
-    -fx-font-size: 11px;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #64748b;
+    -fx-text-fill: #475569;
 }
 
 .kpi-icon {
-    -fx-font-size: 16px;
+    -fx-font-size: 18px;
 }
 
 .kpi-value {
-    -fx-font-size: 22px;
+    -fx-font-size: 26px;
     -fx-font-weight: bold;
     -fx-text-fill: #0f172a;
 }
 
 .kpi-subtitle {
-    -fx-font-size: 11px;
-    -fx-text-fill: #94a3b8;
+    -fx-font-size: 14px;
+    -fx-text-fill: #64748b;
 }
 
 /* KPI Variant Accents (Colored Left Accent Borders) */
@@ -156,9 +156,9 @@
 /* --- Action & Button Styles --- */
 .btn {
     -fx-background-radius: 6px;
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-padding: 8px 16px;
+    -fx-padding: 10px 18px;
     -fx-cursor: hand;
     -fx-alignment: center;
     -fx-graphic-text-gap: 8px;
@@ -221,10 +221,10 @@
     -fx-border-color: #cbd5e1;
     -fx-border-radius: 6px;
     -fx-border-width: 1px;
-    -fx-text-fill: #1e293b;
-    -fx-font-size: 12px;
+    -fx-text-fill: #0f172a;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-padding: 9px 16px;
+    -fx-padding: 11px 18px;
     -fx-cursor: hand;
     -fx-graphic-text-gap: 8px;
 }
@@ -280,14 +280,14 @@
 .custom-table-view .column-header {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
-    -fx-size: 36px;
+    -fx-size: 44px;
     -fx-padding: 6px 10px;
 }
 
 .custom-table-view .column-header .label {
-    -fx-font-size: 11px;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #475569;
+    -fx-text-fill: #334155;
     -fx-alignment: center-left;
 }
 
@@ -295,7 +295,7 @@
     -fx-background-color: #ffffff;
     -fx-border-color: #f1f5f9;
     -fx-border-width: 0 0 1px 0;
-    -fx-cell-size: 38px;
+    -fx-cell-size: 42px;
 }
 
 .custom-table-view .table-row-cell:odd {
@@ -314,8 +314,8 @@
 .custom-table-view .table-cell {
     -fx-alignment: center-left;
     -fx-padding: 0 10px;
-    -fx-text-fill: #1e293b;
-    -fx-font-size: 12px;
+    -fx-text-fill: #0f172a;
+    -fx-font-size: 15px;
 }
 
 /* --- Placeholder View Styling --- */

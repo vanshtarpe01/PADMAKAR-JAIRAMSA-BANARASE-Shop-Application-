@@ -4,11 +4,11 @@ package com.bajimandi.pjb.model;
  * Standard Units of Measure for mandi produce transactions.
  */
 public enum UnitOfMeasure {
-    BAG("Bag", "पोते / कट्टा"),
-    CRATE("Crate", "क्रेट / पेटी"),
-    QUINTAL("Quintal", "क्विंटल (100 Kg)"),
-    KG("Kilogram", "किलो"),
-    NAG("Piece / Bundle", "नग / जुडी");
+    BAG("Bag", "Bag"),
+    CRATE("Crate", "Crate"),
+    QUINTAL("Quintal", "Quintal (100 Kg)"),
+    KG("Kilogram", "Kilogram"),
+    NAG("Piece / Bundle", "Piece / Bundle");
 
     private final String englishName;
     private final String localName;

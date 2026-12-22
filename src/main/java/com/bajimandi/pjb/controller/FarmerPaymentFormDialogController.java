@@ -4,9 +4,10 @@ import com.bajimandi.pjb.model.*;
 import com.bajimandi.pjb.service.FarmerPaymentService;
 import com.bajimandi.pjb.service.FarmerService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
+import com.bajimandi.pjb.util.ErrorMessageHelper;
+import com.bajimandi.pjb.util.SearchableComboBoxSupport;
 import com.bajimandi.pjb.validation.PaymentValidator;
 import com.bajimandi.pjb.validation.ValidationResult;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -16,7 +17,6 @@ import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -84,14 +84,21 @@ public class FarmerPaymentFormDialogController {
     // --- State ---
     private final ObservableList<Farmer> activeFarmers = FXCollections.observableArrayList();
     private final ObservableList<EligibleBillItem> eligibleBills = FXCollections.observableArrayList();
+    private final java.util.concurrent.atomic.AtomicLong farmerLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
+    private Farmer pendingPreselectedFarmer;
     private Consumer<FarmerPayment> onSaveSuccess;
 
     public void preselectFarmer(Farmer farmer) {
         if (farmer == null) return;
-        if (!activeFarmers.contains(farmer)) {
+        this.pendingPreselectedFarmer = farmer;
+        Farmer match = activeFarmers.stream()
+                .filter(f -> f.getId() != null && f.getId().equals(farmer.getId()))
+                .findFirst().orElse(null);
+        if (match == null) {
             activeFarmers.add(farmer);
+            match = farmer;
         }
-        cmbFarmer.setValue(farmer);
+        cmbFarmer.setValue(match);
     }
 
     @FXML
@@ -105,20 +112,19 @@ public class FarmerPaymentFormDialogController {
     }
 
     private void setupFarmerDropdown() {
-        cmbFarmer.setItems(activeFarmers);
-        cmbFarmer.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Farmer f) {
-                if (f == null) return "";
-                String village = (f.getVillage() != null && !f.getVillage().isBlank()) ? " (" + f.getVillage() + ")" : "";
-                return f.getName() + village + " [" + f.getFarmerCode() + "]";
-            }
-
-            @Override
-            public Farmer fromString(String string) {
-                return null;
-            }
-        });
+        SearchableComboBoxSupport.install(
+                cmbFarmer,
+                activeFarmers,
+                f -> {
+                    String village = (f.getVillage() != null && !f.getVillage().isBlank()) ? " (" + f.getVillage() + ")" : "";
+                    return f.getName() + village + " [" + f.getFarmerCode() + "]";
+                },
+                f -> String.join(" ",
+                        f.getName() != null ? f.getName() : "",
+                        f.getVillage() != null ? f.getVillage() : "",
+                        f.getMobile() != null ? f.getMobile() : "",
+                        f.getFarmerCode() != null ? f.getFarmerCode() : "")
+        );
 
         cmbFarmer.valueProperty().addListener((obs, oldF, newF) -> {
             hideError();
@@ -148,6 +154,7 @@ public class FarmerPaymentFormDialogController {
             hideError();
             updateLiveSummary();
         });
+        txtPaymentAmount.setOnAction(e -> cmbPaymentMode.requestFocus());
     }
 
     private void setupBillsTable() {
@@ -171,29 +178,36 @@ public class FarmerPaymentFormDialogController {
             private final TextField txtAlloc = new TextField();
             private final Button btnFull = new Button("Full");
             private final HBox cellBox = new HBox(6.0, txtAlloc, btnFull);
+            private boolean isUpdatingCell = false;
 
             {
                 cellBox.setAlignment(Pos.CENTER);
                 txtAlloc.setPrefWidth(95.0);
                 txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px;");
 
-                btnFull.setStyle("-fx-font-size: 10px; -fx-padding: 3px 6px; -fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-cursor: hand;");
+                btnFull.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 4px 10px; -fx-background-color: #dbeafe; -fx-text-fill: #1d4ed8; -fx-border-color: #93c5fd; -fx-border-radius: 4px; -fx-background-radius: 4px; -fx-cursor: hand;");
                 btnFull.setTooltip(new Tooltip("Allocate remaining bill balance"));
 
                 txtAlloc.textProperty().addListener((obs, oldVal, newVal) -> {
-                    if (getIndex() < getTableView().getItems().size() && getIndex() >= 0) {
-                        EligibleBillItem item = getTableView().getItems().get(getIndex());
-                        if (newVal == null || newVal.isBlank()) {
+                    if (isUpdatingCell) return;
+                    TableRow<EligibleBillItem> row = getTableRow();
+                    EligibleBillItem item = (row != null) ? row.getItem() : null;
+                    if (item != null) {
+                        String clean = (newVal == null) ? "" : newVal.replace(",", "").trim();
+                        if (clean.isBlank()) {
                             item.setAmountToAllocate(BigDecimal.ZERO);
+                            txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px;");
                         } else {
                             try {
-                                BigDecimal parsed = new BigDecimal(newVal.trim());
+                                BigDecimal parsed = new BigDecimal(clean);
                                 if (parsed.compareTo(BigDecimal.ZERO) < 0) {
                                     parsed = BigDecimal.ZERO;
                                 }
                                 item.setAmountToAllocate(parsed);
+                                txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px;");
                             } catch (NumberFormatException ignored) {
-                                // Ignore typing formatting error
+                                item.setAmountToAllocate(BigDecimal.ZERO);
+                                txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px; -fx-border-color: #ef4444;");
                             }
                         }
                         updateLiveSummary();
@@ -201,8 +215,9 @@ public class FarmerPaymentFormDialogController {
                 });
 
                 btnFull.setOnAction(e -> {
-                    if (getIndex() < getTableView().getItems().size() && getIndex() >= 0) {
-                        EligibleBillItem item = getTableView().getItems().get(getIndex());
+                    TableRow<EligibleBillItem> row = getTableRow();
+                    EligibleBillItem item = (row != null) ? row.getItem() : null;
+                    if (item != null) {
                         txtAlloc.setText(item.getRemainingOutstanding().toString());
                     }
                 });
@@ -211,15 +226,22 @@ public class FarmerPaymentFormDialogController {
             @Override
             protected void updateItem(Void val, boolean empty) {
                 super.updateItem(val, empty);
-                if (empty || getIndex() >= getTableView().getItems().size()) {
+                TableRow<EligibleBillItem> row = getTableRow();
+                EligibleBillItem item = (row != null) ? row.getItem() : null;
+                if (empty || item == null) {
                     setGraphic(null);
                 } else {
-                    EligibleBillItem item = getTableView().getItems().get(getIndex());
-                    BigDecimal currentAlloc = item.getAmountToAllocate();
-                    if (currentAlloc.compareTo(BigDecimal.ZERO) > 0) {
-                        txtAlloc.setText(currentAlloc.toString());
-                    } else {
-                        txtAlloc.setText("");
+                    isUpdatingCell = true;
+                    try {
+                        BigDecimal currentAlloc = item.getAmountToAllocate();
+                        if (currentAlloc != null && currentAlloc.compareTo(BigDecimal.ZERO) > 0) {
+                            txtAlloc.setText(currentAlloc.toString());
+                        } else {
+                            txtAlloc.setText("");
+                        }
+                        txtAlloc.setStyle("-fx-font-size: 12px; -fx-alignment: CENTER_RIGHT; -fx-pref-height: 28px;");
+                    } finally {
+                        isUpdatingCell = false;
                     }
                     setGraphic(cellBox);
                 }
@@ -238,7 +260,20 @@ public class FarmerPaymentFormDialogController {
 
             @Override
             protected void succeeded() {
-                activeFarmers.setAll(getValue());
+                List<Farmer> loaded = getValue() != null ? new ArrayList<>(getValue()) : new ArrayList<>();
+                if (pendingPreselectedFarmer != null && pendingPreselectedFarmer.getId() != null) {
+                    boolean found = loaded.stream().anyMatch(f -> pendingPreselectedFarmer.getId().equals(f.getId()));
+                    if (!found) {
+                        loaded.add(pendingPreselectedFarmer);
+                    }
+                }
+                activeFarmers.setAll(loaded);
+                if (pendingPreselectedFarmer != null && pendingPreselectedFarmer.getId() != null) {
+                    activeFarmers.stream()
+                            .filter(f -> pendingPreselectedFarmer.getId().equals(f.getId()))
+                            .findFirst()
+                            .ifPresent(cmbFarmer::setValue);
+                }
             }
 
             @Override
@@ -252,6 +287,7 @@ public class FarmerPaymentFormDialogController {
     }
 
     private void loadFarmerFinancialsAndBillsAsync(Long farmerId) {
+        final long seq = farmerLoadSeq.incrementAndGet();
         Task<Void> task = new Task<>() {
             private FarmerFinancialSummary summary;
             private List<EligibleBillItem> bills;
@@ -265,6 +301,10 @@ public class FarmerPaymentFormDialogController {
 
             @Override
             protected void succeeded() {
+                Farmer selected = cmbFarmer.getValue();
+                if (farmerLoadSeq.get() != seq || selected == null || !farmerId.equals(selected.getId())) {
+                    return;
+                }
                 if (summary != null) {
                     lblFarmerOutstanding.setText(summary.getFormattedOutstandingPayable());
                     lblFarmerAdvance.setText(summary.getFormattedUnallocatedAdvance());
@@ -275,7 +315,9 @@ public class FarmerPaymentFormDialogController {
 
             @Override
             protected void failed() {
-                LOGGER.log(Level.SEVERE, "Failed loading bills for farmer " + farmerId, getException());
+                if (farmerLoadSeq.get() == seq) {
+                    LOGGER.log(Level.SEVERE, "Failed loading bills for farmer " + farmerId, getException());
+                }
             }
         };
         Thread t = new Thread(task, "payment-form-bills");
@@ -377,7 +419,7 @@ public class FarmerPaymentFormDialogController {
     }
 
     private BigDecimal parsePaymentAmount() {
-        String str = txtPaymentAmount.getText() != null ? txtPaymentAmount.getText().trim() : "";
+        String str = txtPaymentAmount.getText() != null ? txtPaymentAmount.getText().replace(",", "").trim() : "";
         if (!str.isBlank()) {
             try {
                 BigDecimal val = new BigDecimal(str);
@@ -455,6 +497,30 @@ public class FarmerPaymentFormDialogController {
             return;
         }
 
+        // Guard against accidentally saving a pure Advance when unpaid bills exist
+        if (allocations.isEmpty() && !eligibleBills.isEmpty()) {
+            Alert noAllocWarn = new Alert(Alert.AlertType.WARNING);
+            noAllocWarn.setTitle("No Pending Bills Selected");
+            noAllocWarn.setHeaderText("Payment is NOT Allocated to Any Bill");
+            noAllocWarn.setContentText(String.format(
+                    "You entered %s, but did not enter an allocation for %s's %d pending bill(s).\n\n" +
+                    "If you save without allocating, the entire %s will be kept as Advance and the pending bills will stay UNPAID.\n\n" +
+                    "Click 'Auto-Allocate Oldest First' to apply this payment to pending bills automatically.",
+                    CurrencyFormatter.format(amount), farmer.getName(), eligibleBills.size(), CurrencyFormatter.format(amount)));
+            ButtonType btnAuto = new ButtonType("⚡ Auto-Allocate Oldest First", ButtonBar.ButtonData.YES);
+            ButtonType btnAdvOnly = new ButtonType("Save as Advance Only", ButtonBar.ButtonData.NO);
+            ButtonType btnBack = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+            noAllocWarn.getButtonTypes().setAll(btnAuto, btnAdvOnly, btnBack);
+
+            ButtonType chosen = noAllocWarn.showAndWait().orElse(btnBack);
+            if (chosen == btnAuto) {
+                handleQuickFIFO();
+                return; // Let owner review the auto-filled allocations cleanly and click Save Payment
+            } else if (chosen != btnAdvOnly) {
+                return;
+            }
+        }
+
         // Confirmation Dialog
         BigDecimal advance = payment.getUnallocatedAdvance();
         String confirmMsg = String.format(
@@ -480,6 +546,7 @@ public class FarmerPaymentFormDialogController {
 
         // Prevent double submission
         btnSavePayment.setDisable(true);
+        if (btnCancel != null) btnCancel.setDisable(true);
 
         Task<FarmerPayment> saveTask = new Task<>() {
             @Override
@@ -490,6 +557,7 @@ public class FarmerPaymentFormDialogController {
             @Override
             protected void succeeded() {
                 btnSavePayment.setDisable(false);
+                if (btnCancel != null) btnCancel.setDisable(false);
                 FarmerPayment saved = getValue();
                 LOGGER.info("Payment saved successfully: " + saved.getPaymentNumber());
 
@@ -502,18 +570,19 @@ public class FarmerPaymentFormDialogController {
                         saved.getFormattedAllocatedAmount(), saved.getFormattedUnallocatedAdvance()));
                 successAlert.showAndWait();
 
+                closeDialog();
                 if (onSaveSuccess != null) {
                     onSaveSuccess.accept(saved);
                 }
-                closeDialog();
             }
 
             @Override
             protected void failed() {
                 btnSavePayment.setDisable(false);
+                if (btnCancel != null) btnCancel.setDisable(false);
                 Throwable ex = getException();
                 LOGGER.log(Level.SEVERE, "Failed saving farmer payment: " + ex.getMessage(), ex);
-                showError("Unable to record payment: " + ex.getMessage());
+                showError(ErrorMessageHelper.toFriendlyMessage(ex, "recording the farmer payment"));
             }
         };
 

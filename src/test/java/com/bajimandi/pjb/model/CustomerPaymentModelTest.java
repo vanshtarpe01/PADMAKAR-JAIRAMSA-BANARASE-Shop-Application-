@@ -59,6 +59,18 @@ class CustomerPaymentModelTest {
     }
 
     @Test
+    @DisplayName("CustomerPayment uses SQL totalAllocatedSummary when detail allocation list is not eagerly loaded")
+    void testCustomerPaymentSummaryAllocationFallback() {
+        CustomerPayment payment = new CustomerPayment();
+        payment.setPaymentId(9L);
+        payment.setAmount(new BigDecimal("10000.00"));
+        payment.setTotalAllocatedSummary(new BigDecimal("6500.00"));
+
+        assertEquals(new BigDecimal("6500.00"), payment.getTotalAllocated());
+        assertEquals(new BigDecimal("3500.00"), payment.getUnallocatedAdvance());
+    }
+
+    @Test
     @DisplayName("CustomerPayment active and reversed status helpers")
     void testCustomerPaymentReversalStatus() {
         CustomerPayment payment = new CustomerPayment();

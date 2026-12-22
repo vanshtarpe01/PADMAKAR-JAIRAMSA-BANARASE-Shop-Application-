@@ -50,11 +50,11 @@ public class CommodityReportPdfService {
 
         document.open();
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("COMMODITY TRADE SUMMARY REPORT (शेतमाल / जिन्नस व्यापार अहवाल)", filterText, dateRangeText));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("COMMODITY TRADE SUMMARY REPORT", filterText, dateRangeText));
 
         float[] widths = {22f, 11f, 15f, 13f, 13f, 13f, 13f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Commodity (शेतमाल)", "Bags", "Arrival Wt (KG)", "Avg Rate/10KG", "Produce Value", "Sale Wt (KG)", "Sale Value");
+                .addHeaders("Commodity", "Bags", "Arrival Wt (KG)", "Avg Rate/10KG", "Produce Value", "Sale Wt (KG)", "Sale Value");
 
         if (rows == null || rows.isEmpty()) {
             table.addEmptyNotice("No commodity trade data found for the selected criteria.");

@@ -194,10 +194,7 @@ public class Commodity {
     }
 
     public String getDisplayName() {
-        if (localName != null && !localName.isBlank()) {
-            return name + " (" + localName + ")";
-        }
-        return name != null ? name : "";
+        return com.bajimandi.pjb.util.BilingualNameFormatter.format(name, localName);
     }
 
     @Override

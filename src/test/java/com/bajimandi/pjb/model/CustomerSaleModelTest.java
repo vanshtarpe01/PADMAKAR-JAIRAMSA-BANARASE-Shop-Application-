@@ -103,7 +103,7 @@ class CustomerSaleModelTest {
         assertFalse(r3.hasLimit());
         assertFalse(r3.isExceeded());
         assertNull(r3.getRemainingCredit());
-        assertEquals("No Limit (मर्यादा नाही)", r3.getFormattedCreditLimit());
+        assertEquals("No Limit", r3.getFormattedCreditLimit());
     }
 }
 

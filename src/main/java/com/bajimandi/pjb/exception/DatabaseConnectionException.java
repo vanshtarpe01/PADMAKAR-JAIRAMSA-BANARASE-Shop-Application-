@@ -60,7 +60,7 @@ public class DatabaseConnectionException extends AppException {
             if (code == 1045) { // ER_ACCESS_DENIED_ERROR
                 return "Access denied for database user. Verify the username and password in application.properties.";
             } else if (code == 1049) { // ER_BAD_DB_ERROR
-                return "The database 'bajimandi_db' does not exist. Run the sql/01_init_database.sql script to create it.";
+                return "The database 'bajimandi_db' does not exist. Run src/main/resources/database/01_create_database.sql to create it.";
             } else if (message != null && (message.contains("Communications link failure") || message.contains("Connection refused"))) {
                 return "Cannot reach MySQL server on the specified port. Ensure the MySQL Windows service is running.";
             }

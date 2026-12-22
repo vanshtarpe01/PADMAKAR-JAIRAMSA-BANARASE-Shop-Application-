@@ -326,7 +326,7 @@ public class Customer {
     // --- Formatted Presentation Helpers ---
 
     public String getFormattedCreditLimit() {
-        return creditLimit != null ? CurrencyFormatter.format(creditLimit) : "No Limit (मर्यादा नाही)";
+        return creditLimit != null ? CurrencyFormatter.format(creditLimit) : "No Limit";
     }
 
     public String getFormattedOpeningBalance() {
@@ -343,7 +343,7 @@ public class Customer {
 
     public String getFormattedAvailableCredit() {
         BigDecimal avail = getAvailableCredit();
-        return avail != null ? CurrencyFormatter.format(avail) : "Unlimited (अमर्यादित)";
+        return avail != null ? CurrencyFormatter.format(avail) : "Unlimited";
     }
 
     public String getFormattedOpeningBalanceDate() {

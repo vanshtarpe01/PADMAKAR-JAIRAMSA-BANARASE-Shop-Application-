@@ -46,7 +46,7 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         }
 
         String sql = "SELECT b.bill_id, b.bill_no, b.farmer_id, b.bill_date, " +
-                     "       b.gross_total, b.expense_total, b.net_payable, " +
+                     "       b.gross_total, b.commission_percentage, b.commission_amount, b.expense_total, b.net_payable, " +
                      "       b.status, b.notes, b.created_at, b.finalized_at, " +
                      "       f.farmer_name, f.mobile, f.village, " +
                      "       COALESCE(pa.total_paid, 0.00) AS amount_paid " +
@@ -83,7 +83,7 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         }
 
         String sql = "SELECT b.bill_id, b.bill_no, b.farmer_id, b.bill_date, " +
-                     "       b.gross_total, b.expense_total, b.net_payable, " +
+                     "       b.gross_total, b.commission_percentage, b.commission_amount, b.expense_total, b.net_payable, " +
                      "       b.status, b.notes, b.created_at, b.finalized_at, " +
                      "       f.farmer_name, f.mobile, f.village, " +
                      "       0.00 AS amount_paid " +
@@ -113,7 +113,7 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         }
 
         String sql = "SELECT b.bill_id, b.bill_no, b.farmer_id, b.bill_date, " +
-                     "       b.gross_total, b.expense_total, b.net_payable, " +
+                     "       b.gross_total, b.commission_percentage, b.commission_amount, b.expense_total, b.net_payable, " +
                      "       b.status, b.notes, b.created_at, b.finalized_at, " +
                      "       f.farmer_name, f.mobile, f.village, " +
                      "       COALESCE(pa.total_paid, 0.00) AS amount_paid " +
@@ -149,14 +149,18 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         List<FarmerBill> list = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
                 "SELECT b.bill_id, b.bill_no, b.farmer_id, b.bill_date, " +
-                "       b.gross_total, b.expense_total, b.net_payable, " +
+                "       b.gross_total, b.commission_percentage, b.commission_amount, b.expense_total, b.net_payable, " +
                 "       b.status, b.notes, b.created_at, b.finalized_at, " +
                 "       f.farmer_name, f.mobile, f.village, " +
-                "       COALESCE(pa.total_paid, 0.00) AS amount_paid " +
+                "       COALESCE(pa.total_paid, 0.00) AS amount_paid, " +
+                "       COALESCE(bi.total_bags, 0) AS total_bags, " +
+                "       COALESCE(bi.total_weight, 0.000) AS total_weight " +
                 "FROM bills b " +
                 "LEFT JOIN farmers f ON b.farmer_id = f.farmer_id " +
                 "LEFT JOIN (SELECT bill_id, SUM(allocated_amount) AS total_paid FROM payment_allocations GROUP BY bill_id) pa " +
                 "       ON b.bill_id = pa.bill_id " +
+                "LEFT JOIN (SELECT bill_id, SUM(bag_count) AS total_bags, SUM(net_weight_kg) AS total_weight FROM bill_items GROUP BY bill_id) bi " +
+                "       ON b.bill_id = bi.bill_id " +
                 "WHERE 1=1 "
         );
 
@@ -194,10 +198,12 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         // Sorting
         if ("DATE_ASC".equalsIgnoreCase(sortBy)) {
             sql.append("ORDER BY b.bill_date ASC, b.bill_id ASC");
+        } else if ("BILL_NO_DESC".equalsIgnoreCase(sortBy)) {
+            sql.append("ORDER BY b.bill_no DESC");
         } else if ("BILL_NO".equalsIgnoreCase(sortBy)) {
             sql.append("ORDER BY b.bill_no ASC");
-        } else if ("NET_PAYABLE_DESC".equalsIgnoreCase(sortBy)) {
-            sql.append("ORDER BY b.net_payable DESC");
+        } else if ("AMOUNT_DESC".equalsIgnoreCase(sortBy) || "NET_PAYABLE_DESC".equalsIgnoreCase(sortBy)) {
+            sql.append("ORDER BY b.net_payable DESC, b.bill_id DESC");
         } else {
             sql.append("ORDER BY b.bill_date DESC, b.bill_id DESC");
         }
@@ -262,19 +268,21 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
             throw new IllegalArgumentException("Bill cannot be null");
         }
 
-        String sql = "INSERT INTO bills (bill_no, farmer_id, bill_date, gross_total, expense_total, net_payable, status, notes, finalized_at) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO bills (bill_no, farmer_id, bill_date, gross_total, commission_percentage, commission_amount, expense_total, net_payable, status, notes, finalized_at) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, bill.getBillNo());
             ps.setLong(2, bill.getFarmerId());
             ps.setDate(3, Date.valueOf(bill.getBillDate()));
             ps.setBigDecimal(4, bill.getGrossTotal());
-            ps.setBigDecimal(5, bill.getExpenseTotal());
-            ps.setBigDecimal(6, bill.getNetPayable());
-            ps.setString(7, bill.getStatus());
-            ps.setString(8, bill.getNotes());
-            ps.setTimestamp(9, bill.getFinalizedAt() != null ? Timestamp.valueOf(bill.getFinalizedAt()) : null);
+            ps.setBigDecimal(5, bill.getCommissionPercentage());
+            ps.setBigDecimal(6, bill.getCommissionAmount());
+            ps.setBigDecimal(7, bill.getExpenseTotal());
+            ps.setBigDecimal(8, bill.getNetPayable());
+            ps.setString(9, bill.getStatus());
+            ps.setString(10, bill.getNotes());
+            ps.setTimestamp(11, bill.getFinalizedAt() != null ? Timestamp.valueOf(bill.getFinalizedAt()) : null);
 
             int affected = ps.executeUpdate();
             if (affected > 0) {
@@ -301,7 +309,7 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         }
 
         String sql = "UPDATE bills SET bill_no = ?, farmer_id = ?, bill_date = ?, " +
-                     "       gross_total = ?, expense_total = ?, net_payable = ?, " +
+                     "       gross_total = ?, commission_percentage = ?, commission_amount = ?, expense_total = ?, net_payable = ?, " +
                      "       status = ?, notes = ?, finalized_at = ? " +
                      "WHERE bill_id = ?";
 
@@ -310,12 +318,14 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
             ps.setLong(2, bill.getFarmerId());
             ps.setDate(3, Date.valueOf(bill.getBillDate()));
             ps.setBigDecimal(4, bill.getGrossTotal());
-            ps.setBigDecimal(5, bill.getExpenseTotal());
-            ps.setBigDecimal(6, bill.getNetPayable());
-            ps.setString(7, bill.getStatus());
-            ps.setString(8, bill.getNotes());
-            ps.setTimestamp(9, bill.getFinalizedAt() != null ? Timestamp.valueOf(bill.getFinalizedAt()) : null);
-            ps.setLong(10, bill.getId());
+            ps.setBigDecimal(5, bill.getCommissionPercentage());
+            ps.setBigDecimal(6, bill.getCommissionAmount());
+            ps.setBigDecimal(7, bill.getExpenseTotal());
+            ps.setBigDecimal(8, bill.getNetPayable());
+            ps.setString(9, bill.getStatus());
+            ps.setString(10, bill.getNotes());
+            ps.setTimestamp(11, bill.getFinalizedAt() != null ? Timestamp.valueOf(bill.getFinalizedAt()) : null);
+            ps.setLong(12, bill.getId());
 
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -452,6 +462,13 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         }
 
         bill.setGrossTotal(rs.getBigDecimal("gross_total"));
+        try {
+            BigDecimal commPct = rs.getBigDecimal("commission_percentage");
+            bill.setCommissionPercentage(commPct != null ? commPct : BigDecimal.ZERO);
+            BigDecimal commAmt = rs.getBigDecimal("commission_amount");
+            bill.setCommissionAmount(commAmt != null ? commAmt : BigDecimal.ZERO);
+        } catch (SQLException ignored) {
+        }
         bill.setExpenseTotal(rs.getBigDecimal("expense_total"));
         bill.setNetPayable(rs.getBigDecimal("net_payable"));
         bill.setStatus(rs.getString("status"));
@@ -471,6 +488,11 @@ public class FarmerBillDAOImpl implements FarmerBillDAO {
         bill.setFarmerMobile(rs.getString("mobile"));
         bill.setFarmerVillage(rs.getString("village"));
         bill.setAmountPaid(rs.getBigDecimal("amount_paid"));
+        try {
+            bill.setTotalBagsSummary(rs.getInt("total_bags"));
+            bill.setTotalWeightSummary(rs.getBigDecimal("total_weight"));
+        } catch (SQLException ignored) {
+        }
 
         return bill;
     }

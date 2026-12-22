@@ -14,7 +14,6 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -86,7 +85,7 @@ public class CustomerController {
         // Status filter
         cmbStatusFilter.setItems(FXCollections.observableArrayList("All Statuses", "Active Only", "Inactive Only"));
         cmbStatusFilter.setValue("Active Only");
-        cmbStatusFilter.setOnAction(e -> loadCustomersAsync());
+        cmbStatusFilter.setOnAction(e -> { if (!isResettingFilters) loadCustomersAsync(); });
 
         // Balance filter
         cmbBalanceFilter.setItems(FXCollections.observableArrayList(
@@ -96,7 +95,7 @@ public class CustomerController {
                 "With Advance"
         ));
         cmbBalanceFilter.setValue("All Balances");
-        cmbBalanceFilter.setOnAction(e -> loadCustomersAsync());
+        cmbBalanceFilter.setOnAction(e -> { if (!isResettingFilters) loadCustomersAsync(); });
 
         // Sort By
         cmbSortBy.setItems(FXCollections.observableArrayList(
@@ -108,15 +107,27 @@ public class CustomerController {
                 "Oldest Registration First"
         ));
         cmbSortBy.setValue("Name (A-Z)");
-        cmbSortBy.setOnAction(e -> loadCustomersAsync());
+        cmbSortBy.setOnAction(e -> { if (!isResettingFilters) loadCustomersAsync(); });
 
-        // Search text listener
+        // Debounced Search text listener
+        searchDebounce = new javafx.animation.PauseTransition(javafx.util.Duration.millis(260));
+        searchDebounce.setOnFinished(e -> loadCustomersAsync());
         txtSearch.textProperty().addListener((obs, oldV, newV) -> {
             btnClearSearch.setVisible(newV != null && !newV.isEmpty());
+            if (!isResettingFilters) {
+                searchDebounce.playFromStart();
+            }
+        });
+        txtSearch.setOnAction(e -> {
+            searchDebounce.stop();
             loadCustomersAsync();
         });
         btnClearSearch.setVisible(false);
     }
+
+    private final java.util.concurrent.atomic.AtomicLong custLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
+    private boolean isResettingFilters = false;
+    private javafx.animation.PauseTransition searchDebounce;
 
     private void setupTableColumns() {
         colCustomerCode.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCustomerCode()));
@@ -307,6 +318,7 @@ public class CustomerController {
         }
 
         final String finalStatusFilter = statusFilter;
+        final long seq = custLoadSeq.incrementAndGet();
         final String finalBalanceFilter = balanceFilter;
         final String finalSortBy = sortBy;
 
@@ -322,6 +334,7 @@ public class CustomerController {
         };
 
         task.setOnSucceeded(e -> {
+            if (custLoadSeq.get() != seq) return;
             List<Customer> results = task.getValue();
             customerList.setAll(results);
 
@@ -333,20 +346,23 @@ public class CustomerController {
                 lblTablePlaceholder.setText("No customers found matching the search criteria.");
             }
 
-            updateKpiCards(results);
+            updateKpiCards(results, seq);
         });
 
         task.setOnFailed(e -> {
+            if (custLoadSeq.get() != seq) return;
             LOGGER.log(Level.SEVERE, "Failed loading customers: " + task.getException().getMessage(), task.getException());
             if (lblTablePlaceholder != null) {
-                lblTablePlaceholder.setText("Error loading customers: " + task.getException().getMessage());
+                lblTablePlaceholder.setText(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(task.getException(), "loading customers"));
             }
         });
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "search-customers");
+        t.setDaemon(true);
+        t.start();
     }
 
-    private void updateKpiCards(List<Customer> currentFilteredCustomers) {
+    private void updateKpiCards(List<Customer> currentFilteredCustomers, long seq) {
         Task<Void> statsTask = new Task<>() {
             private int totalCount = 0;
             private int activeCount = 0;
@@ -371,6 +387,7 @@ public class CustomerController {
 
             @Override
             protected void succeeded() {
+                if (custLoadSeq.get() != seq) return;
                 if (lblStatTotalCustomers != null) {
                     lblStatTotalCustomers.setText(String.valueOf(totalCount));
                 }
@@ -386,22 +403,32 @@ public class CustomerController {
             }
         };
 
-        new Thread(statsTask).start();
+        Thread t = new Thread(statsTask, "customers-kpi");
+        t.setDaemon(true);
+        t.start();
     }
 
     // --- Action Handlers ---
 
     @FXML
     private void handleClearSearch() {
+        if (searchDebounce != null) searchDebounce.stop();
         if (txtSearch != null) txtSearch.clear();
+        loadCustomersAsync();
     }
 
     @FXML
     private void handleClearFilters() {
-        if (txtSearch != null) txtSearch.clear();
-        if (cmbStatusFilter != null) cmbStatusFilter.setValue("Active Only");
-        if (cmbBalanceFilter != null) cmbBalanceFilter.setValue("All Balances");
-        if (cmbSortBy != null) cmbSortBy.setValue("Name (A-Z)");
+        isResettingFilters = true;
+        try {
+            if (searchDebounce != null) searchDebounce.stop();
+            if (txtSearch != null) txtSearch.clear();
+            if (cmbStatusFilter != null) cmbStatusFilter.setValue("Active Only");
+            if (cmbBalanceFilter != null) cmbBalanceFilter.setValue("All Balances");
+            if (cmbSortBy != null) cmbSortBy.setValue("Name (A-Z)");
+        } finally {
+            isResettingFilters = false;
+        }
         loadCustomersAsync();
     }
 
@@ -426,7 +453,7 @@ public class CustomerController {
 
             Stage stage = new Stage();
             stage.initModality(Modality.APPLICATION_MODAL);
-            stage.setTitle(customerToEdit == null ? "Register New Customer / नवीन ग्राहक नोंदणी" : "Edit Customer / ग्राहक माहिती बदला");
+            stage.setTitle(customerToEdit == null ? "Register New Customer" : "Edit Customer");
             stage.setScene(new Scene(root));
             stage.setResizable(true);
             stage.setMinWidth(720);

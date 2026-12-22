@@ -50,11 +50,11 @@ public class FarmerSalesReportPdfService {
 
         document.open();
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER SALES REPORT (शेतकरी शेतमाल आवक व विक्री अहवाल)", filterText, dateRangeText));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER SALES REPORT", filterText, dateRangeText));
 
         float[] widths = {14f, 10f, 24f, 8f, 12f, 11f, 10f, 11f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Bill No", "Date", "Farmer (शेतकरी)", "Bags", "Weight KG", "Gross Total", "Expenses", "Net Payable");
+                .addHeaders("Bill No", "Date", "Farmer Name", "Bags", "Weight KG", "Gross Total", "Expenses", "Net Payable");
 
         if (rows == null || rows.isEmpty()) {
             table.addEmptyNotice("No farmer bill records found matching the criteria.");

@@ -27,29 +27,37 @@ public class PdfHeaderFooterPageEvent extends PdfPageEventHelper {
     public void onOpenDocument(PdfWriter writer, Document document) {
         try {
             baseFont = PdfFormattingUtil.FONT_FOOTER.getBaseFont();
+            if (baseFont == null) {
+                baseFont = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
+            }
             totalPagesTemplate = writer.getDirectContent().createTemplate(30, 16);
         } catch (Exception e) {
-            // Ignore template init error
+            try {
+                baseFont = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
+            } catch (Exception ignored) {}
         }
     }
 
     @Override
     public void onEndPage(PdfWriter writer, Document document) {
+        if (baseFont == null) {
+            return;
+        }
         PdfContentByte cb = writer.getDirectContent();
         int pageNumber = writer.getPageNumber();
 
         // 1. Running Header for pages > 1
         if (pageNumber > 1) {
-            cb.beginText();
-            cb.setFontAndSize(baseFont, 8);
-            cb.setColorFill(PdfFormattingUtil.COLOR_TEXT_MUTED);
+            // Use mixed Latin + Devanagari rendering so Marathi shop/document names render cleanly
+            Phrase leftHeaderPhrase = PdfFormattingUtil.createMixedPhrase(
+                    shopName != null ? shopName : "", PdfFormattingUtil.FONT_FOOTER);
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, leftHeaderPhrase,
+                    document.left(), document.top() + 10, 0);
 
-            // Left
-            cb.showTextAligned(PdfContentByte.ALIGN_LEFT, shopName, document.left(), document.top() + 10, 0);
-
-            // Right
-            cb.showTextAligned(PdfContentByte.ALIGN_RIGHT, documentTitle, document.right(), document.top() + 10, 0);
-            cb.endText();
+            Phrase rightHeaderPhrase = PdfFormattingUtil.createMixedPhrase(
+                    documentTitle != null ? documentTitle : "", PdfFormattingUtil.FONT_FOOTER);
+            ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, rightHeaderPhrase,
+                    document.right(), document.top() + 10, 0);
 
             // Header separator line
             cb.setLineWidth(0.5f);
@@ -71,12 +79,12 @@ public class PdfHeaderFooterPageEvent extends PdfPageEventHelper {
         cb.setFontAndSize(baseFont, 7.5f);
         cb.setColorFill(PdfFormattingUtil.COLOR_TEXT_MUTED);
 
-        // Left: Timestamp & software attribution
-        String leftFooter = "Generated: " + PdfFormattingUtil.formatDateTime(generatedTime) + " | " + shopName;
+        // Left: Timestamp
+        String leftFooter = "Generated: " + PdfFormattingUtil.formatDateTime(generatedTime);
         cb.showTextAligned(PdfContentByte.ALIGN_LEFT, leftFooter, document.left(), document.bottom() - 22, 0);
 
         // Center: Internal classification
-        cb.showTextAligned(PdfContentByte.ALIGN_CENTER, "Confidential • Internal Mandi Dalal Accounting Record",
+        cb.showTextAligned(PdfContentByte.ALIGN_CENTER, "Internal Mandi Dalal Accounting Record",
                 (document.left() + document.right()) / 2, document.bottom() - 22, 0);
 
         // Right: Page number

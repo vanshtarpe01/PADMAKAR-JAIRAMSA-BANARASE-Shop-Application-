@@ -8,7 +8,6 @@ import com.bajimandi.pjb.validation.CustomerPaymentValidator;
 import com.bajimandi.pjb.validation.ValidationResult;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -177,6 +176,8 @@ public class CustomerPaymentService {
                 payment.setAllocations(validAllocations);
 
                 // 7. Audit Logging
+                conn.commit();
+
                 Long currentUserId = UserSession.getInstance().getUserId();
                 BigDecimal unallocatedAdvance = payment.getUnallocatedAdvance();
 
@@ -198,7 +199,6 @@ public class CustomerPaymentService {
                                     totalAllocatedInTx.doubleValue(), validAllocations.size(), payment.getPaymentId())));
                 }
 
-                conn.commit();
                 LOGGER.info("Customer payment saved and committed successfully: ID " + payment.getPaymentId());
                 return payment;
 
@@ -256,9 +256,12 @@ public class CustomerPaymentService {
                     throw new SQLException("Reversal failed, payment not in ACTIVE state.");
                 }
 
-                // 2. Audit Logging
+                conn.commit();
+
+                // 2. Audit Logging after commit
+                String escapedReason = reason.trim().replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "");
                 String auditJson = String.format("{\"paymentId\":%d,\"reversedBy\":%d,\"reason\":\"%s\",\"originalAmount\":%.2f}",
-                        paymentId, userId, reason.replace("\"", "\\\""), payment.getAmount().doubleValue());
+                        paymentId, userId, escapedReason, payment.getAmount().doubleValue());
 
                 auditLogDAO.log(new AuditLog(userId, "CUSTOMER_PAYMENT_REVERSED", MODULE_NAME,
                         String.valueOf(paymentId),
@@ -268,7 +271,6 @@ public class CustomerPaymentService {
                                 payment.getPaymentNumber(), payment.getAmount().doubleValue(),
                                 payment.getCustomerName(), reason)));
 
-                conn.commit();
                 LOGGER.info("Customer payment #" + payment.getPaymentNumber() + " reversed successfully.");
                 return true;
 

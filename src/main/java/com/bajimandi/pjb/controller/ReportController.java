@@ -6,19 +6,18 @@ import com.bajimandi.pjb.service.ReportService;
 import com.bajimandi.pjb.service.pdf.PdfReportService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
 import com.bajimandi.pjb.util.DateTimeUtil;
-import javafx.application.Platform;
+import com.bajimandi.pjb.util.SearchableComboBoxSupport;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
-import javafx.util.StringConverter;
 
 import java.io.File;
 import java.math.BigDecimal;
@@ -40,23 +39,23 @@ public class ReportController {
 
     public enum ReportKind {
         // Farmer Reports
-        FARMER_OUTSTANDING("Farmer Outstanding Report / शेतकरी बाकी", "FARMER"),
-        FARMER_STATEMENT("Farmer Account Statement / शेतकरी खाते उतारा", "FARMER"),
-        FARMER_SALES("Farmer Sales Register (Patti) / शेतकरी पट्टी", "FARMER"),
-        FARMER_PAYMENTS("Farmer Payments Register / शेतकरी देयक नोंद", "FARMER"),
+        FARMER_OUTSTANDING("Farmer Outstanding Report", "FARMER"),
+        FARMER_STATEMENT("Farmer Account Statement", "FARMER"),
+        FARMER_SALES("Farmer Sales Register (Bills)", "FARMER"),
+        FARMER_PAYMENTS("Farmer Payments Register", "FARMER"),
 
         // Customer Udhari Reports
-        CUSTOMER_OUTSTANDING("Customer Outstanding (Udhari) / ग्राहक बाकी", "CUSTOMER"),
-        CUSTOMER_STATEMENT("Customer Statement (Internal) / ग्राहक खाते उतारा", "CUSTOMER"),
-        INVOICE_OUTSTANDING("Invoice-wise Outstanding / बिल बाकी", "CUSTOMER"),
-        CUSTOMER_COLLECTIONS("Customer Collections Register / ग्राहक जमा देयक", "CUSTOMER"),
+        CUSTOMER_OUTSTANDING("Customer Outstanding (Udhari)", "CUSTOMER"),
+        CUSTOMER_STATEMENT("Customer Statement (Internal)", "CUSTOMER"),
+        INVOICE_OUTSTANDING("Invoice-wise Outstanding", "CUSTOMER"),
+        CUSTOMER_COLLECTIONS("Customer Collections Register", "CUSTOMER"),
 
         // Business Summary
-        DAILY_SUMMARY("Daily Business Summary / दैनिक व्यापार सारांश", "BUSINESS"),
-        MONTHLY_SUMMARY("Monthly Business Summary / मासिक व्यापार सारांश", "BUSINESS"),
+        DAILY_SUMMARY("Daily Business Summary", "BUSINESS"),
+        MONTHLY_SUMMARY("Monthly Business Summary", "BUSINESS"),
 
         // Commodity Reports
-        COMMODITY_SUMMARY("Commodity Trade & Arrival / शेतमाल आवक व व्यापार", "COMMODITY");
+        COMMODITY_SUMMARY("Commodity Trade & Arrival", "COMMODITY");
 
         private final String title;
         private final String category;
@@ -145,10 +144,17 @@ public class ReportController {
     // Cached current report results for export
     private Object currentReportContainer;
     private ReportKind currentActiveReportKind = ReportKind.FARMER_OUTSTANDING;
+    private LocalDate generatedFromDate;
+    private LocalDate generatedToDate;
+    private String generatedFilterDescription = "All Records";
+    private BusinessSummaryReport generatedBusinessSummary;
+    private boolean isExportBusy = false;
+    private final java.util.concurrent.atomic.AtomicLong reportGenSeq = new java.util.concurrent.atomic.AtomicLong(0);
 
     @FXML
     public void initialize() {
         initCategoryToggles();
+        initReportTypeListener();
         initDatePresets();
         initStatusFilter();
         initEntityComboBox();
@@ -161,6 +167,18 @@ public class ReportController {
 
         btnExportPdf.setDisable(true);
         btnPrint.setDisable(true);
+    }
+
+    public void refreshOnShow() {
+        loadMasterDataAsync();
+    }
+
+    private void initReportTypeListener() {
+        cmbReportType.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                onReportTypeChanged(newVal);
+            }
+        });
     }
 
     private void initCategoryToggles() {
@@ -198,12 +216,6 @@ public class ReportController {
             cmbReportType.getSelectionModel().selectFirst();
             onReportTypeChanged(kinds.get(0));
         }
-
-        cmbReportType.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                onReportTypeChanged(newVal);
-            }
-        });
     }
 
     private void onReportTypeChanged(ReportKind kind) {
@@ -281,15 +293,23 @@ public class ReportController {
         dpToDate.setDisable(isPointInTime);
     }
 
+    private String getFinancialYearLabel() {
+        LocalDate today = LocalDate.now();
+        int fyStart = today.getMonthValue() >= 4 ? today.getYear() : today.getYear() - 1;
+        return String.format("Financial Year (%d-%02d)", fyStart, (fyStart + 1) % 100);
+    }
+
     private void initDatePresets() {
+        String fyLabel = getFinancialYearLabel();
         cmbDatePreset.setItems(FXCollections.observableArrayList(
                 "This Month",
                 "Last Month",
-                "Financial Year (2026-27)",
+                fyLabel,
                 "Last 30 Days",
                 "Today",
                 "Custom Range"
         ));
+        cmbDatePreset.setValue("This Month");
         cmbDatePreset.valueProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null && !"Custom Range".equals(newVal)) {
                 applyDatePreset(newVal);
@@ -299,31 +319,23 @@ public class ReportController {
 
     private void applyDatePreset(String preset) {
         LocalDate today = LocalDate.now();
-        switch (preset) {
-            case "This Month":
-                dpFromDate.setValue(today.withDayOfMonth(1));
-                dpToDate.setValue(today);
-                break;
-            case "Last Month":
-                LocalDate prevMonth = today.minusMonths(1);
-                dpFromDate.setValue(prevMonth.withDayOfMonth(1));
-                dpToDate.setValue(prevMonth.withDayOfMonth(prevMonth.lengthOfMonth()));
-                break;
-            case "Financial Year (2026-27)":
-                int startYear = today.getMonthValue() >= 4 ? today.getYear() : today.getYear() - 1;
-                dpFromDate.setValue(LocalDate.of(startYear, 4, 1));
-                dpToDate.setValue(today);
-                break;
-            case "Last 30 Days":
-                dpFromDate.setValue(today.minusDays(30));
-                dpToDate.setValue(today);
-                break;
-            case "Today":
-                dpFromDate.setValue(today);
-                dpToDate.setValue(today);
-                break;
-            default:
-                break;
+        if ("This Month".equals(preset)) {
+            dpFromDate.setValue(today.withDayOfMonth(1));
+            dpToDate.setValue(today);
+        } else if ("Last Month".equals(preset)) {
+            LocalDate prevMonth = today.minusMonths(1);
+            dpFromDate.setValue(prevMonth.withDayOfMonth(1));
+            dpToDate.setValue(prevMonth.withDayOfMonth(prevMonth.lengthOfMonth()));
+        } else if (preset != null && preset.startsWith("Financial Year")) {
+            int startYear = today.getMonthValue() >= 4 ? today.getYear() : today.getYear() - 1;
+            dpFromDate.setValue(LocalDate.of(startYear, 4, 1));
+            dpToDate.setValue(today);
+        } else if ("Last 30 Days".equals(preset)) {
+            dpFromDate.setValue(today.minusDays(30));
+            dpToDate.setValue(today);
+        } else if ("Today".equals(preset)) {
+            dpFromDate.setValue(today);
+            dpToDate.setValue(today);
         }
     }
 
@@ -337,40 +349,55 @@ public class ReportController {
         cmbStatusFilter.getSelectionModel().selectFirst();
     }
 
-    private void initEntityComboBox() {
-        cmbEntity.setConverter(new StringConverter<Object>() {
-            @Override
-            public String toString(Object object) {
-                if (object == null) return "";
-                if (object instanceof String) return (String) object;
-                if (object instanceof Farmer) {
-                    Farmer f = (Farmer) object;
-                    return String.format("%s (%s)", f.getFarmerName(), f.getVillage() != null ? f.getVillage() : "Mandi");
-                }
-                if (object instanceof Customer) {
-                    Customer c = (Customer) object;
-                    return String.format("%s (%s)", c.getCustomerName(), c.getBusinessName() != null ? c.getBusinessName() : "Retail");
-                }
-                if (object instanceof Commodity) {
-                    Commodity cm = (Commodity) object;
-                    return cm.getCommodityName();
-                }
-                return object.toString();
-            }
+    private final ObservableList<Object> entityItems = FXCollections.observableArrayList();
 
-            @Override
-            public Object fromString(String string) {
-                return null;
-            }
-        });
+    private void initEntityComboBox() {
+        SearchableComboBoxSupport.install(
+                cmbEntity,
+                entityItems,
+                object -> {
+                    if (object instanceof String) return (String) object;
+                    if (object instanceof Farmer) {
+                        Farmer f = (Farmer) object;
+                        return String.format("%s (%s)", f.getFarmerName(), f.getVillage() != null ? f.getVillage() : "Mandi");
+                    }
+                    if (object instanceof Customer) {
+                        Customer c = (Customer) object;
+                        return String.format("%s (%s)", c.getCustomerName(), c.getBusinessName() != null ? c.getBusinessName() : "Retail");
+                    }
+                    if (object instanceof Commodity) {
+                        Commodity cm = (Commodity) object;
+                        return cm.getDisplayName();
+                    }
+                    return object.toString();
+                },
+                object -> {
+                    if (object instanceof String) return (String) object;
+                    if (object instanceof Farmer) {
+                        Farmer f = (Farmer) object;
+                        return (f.getFarmerName() != null ? f.getFarmerName() : "") + " " + (f.getVillage() != null ? f.getVillage() : "");
+                    }
+                    if (object instanceof Customer) {
+                        Customer c = (Customer) object;
+                        return (c.getCustomerName() != null ? c.getCustomerName() : "") + " " + (c.getBusinessName() != null ? c.getBusinessName() : "");
+                    }
+                    if (object instanceof Commodity) {
+                        Commodity cm = (Commodity) object;
+                        return (cm.getName() != null ? cm.getName() : "") + " " + (cm.getMarathiName() != null ? cm.getMarathiName() : "");
+                    }
+                    return object != null ? object.toString() : "";
+                }
+        );
     }
 
     private void populateEntityDropdown(List<?> items, String allLabel) {
-        ObservableList<Object> list = FXCollections.observableArrayList();
-        list.add(allLabel);
-        list.addAll(items);
-        cmbEntity.setItems(list);
-        cmbEntity.getSelectionModel().selectFirst();
+        List<Object> next = new ArrayList<>();
+        next.add(allLabel);
+        if (items != null) {
+            next.addAll(items);
+        }
+        entityItems.setAll(next);
+        cmbEntity.setValue(allLabel);
     }
 
     private void initSearch() {
@@ -388,6 +415,7 @@ public class ReportController {
     @FXML
     private void handleResetFilters() {
         txtSearch.clear();
+        cmbDatePreset.setValue("This Month");
         applyDatePreset("This Month");
         if (cmbEntity.getItems() != null && !cmbEntity.getItems().isEmpty()) {
             cmbEntity.getSelectionModel().selectFirst();
@@ -416,7 +444,9 @@ public class ReportController {
                 LOGGER.log(Level.SEVERE, "Failed loading master data: " + getException().getMessage(), getException());
             }
         };
-        new Thread(task).start();
+        Thread t = new Thread(task, "reports-master-data");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
@@ -453,10 +483,14 @@ public class ReportController {
             return;
         }
 
+        final long seq = reportGenSeq.incrementAndGet();
+        final String snapshotFilterDesc = getFilterDescription();
         setLoading(true);
         currentActiveReportKind = kind;
 
         Task<Object> task = new Task<>() {
+            private BusinessSummaryReport snapshotBsr;
+
             @Override
             protected Object call() throws Exception {
                 switch (kind) {
@@ -479,8 +513,10 @@ public class ReportController {
                     case CUSTOMER_COLLECTIONS:
                         return reportService.getCustomerPaymentCollectionReport(entityId, null, from, to);
                     case DAILY_SUMMARY:
+                        snapshotBsr = reportService.getBusinessSummaryReport(from, to);
                         return reportService.getDailyBusinessSummaries(from, to);
                     case MONTHLY_SUMMARY:
+                        snapshotBsr = reportService.getBusinessSummaryReport(from, to);
                         return reportService.getMonthlyBusinessSummaries(from, to);
                     case COMMODITY_SUMMARY:
                         return reportService.getCommoditySummaryReport(entityId, from, to);
@@ -491,21 +527,30 @@ public class ReportController {
 
             @Override
             protected void succeeded() {
+                if (reportGenSeq.get() != seq) return;
                 setLoading(false);
                 Object result = getValue();
                 currentReportContainer = result;
+                generatedFromDate = from;
+                generatedToDate = to;
+                generatedFilterDescription = snapshotFilterDesc;
+                generatedBusinessSummary = snapshotBsr;
                 renderReportResults(kind, result);
             }
 
             @Override
             protected void failed() {
+                if (reportGenSeq.get() != seq) return;
                 setLoading(false);
                 LOGGER.log(Level.SEVERE, "Report compilation error: " + getException().getMessage(), getException());
-                showAlert(Alert.AlertType.ERROR, "Report Error", "Failed compiling report:\n" + getException().getMessage());
+                showAlert(Alert.AlertType.ERROR, "Report Error",
+                        com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(getException(), "generating the report"));
             }
         };
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "generate-report");
+        t.setDaemon(true);
+        t.start();
     }
 
     private Long extractEntityId(Object selected) {
@@ -529,41 +574,44 @@ public class ReportController {
 
         switch (kind) {
             case FARMER_OUTSTANDING:
-                renderFarmerOutstanding((List<FarmerOutstandingRow>) data);
+                renderFarmerOutstanding(castRows(data, FarmerOutstandingRow.class));
                 break;
             case FARMER_STATEMENT:
                 renderFarmerStatement((FarmerLedgerStatement) data);
                 break;
             case FARMER_SALES:
-                renderFarmerSales((List<FarmerSalesRow>) data);
+                renderFarmerSales(castRows(data, FarmerSalesRow.class));
                 break;
             case FARMER_PAYMENTS:
-                renderFarmerPayments((List<FarmerPaymentRow>) data);
+                renderFarmerPayments(castRows(data, FarmerPaymentRow.class));
                 break;
             case CUSTOMER_OUTSTANDING:
-                renderCustomerOutstanding((List<CustomerOutstandingRow>) data);
+                renderCustomerOutstanding(castRows(data, CustomerOutstandingRow.class));
                 break;
             case CUSTOMER_STATEMENT:
                 renderCustomerStatement((CustomerLedgerStatement) data);
                 break;
             case INVOICE_OUTSTANDING:
-                renderInvoiceOutstanding((List<InvoiceOutstandingRow>) data);
+                renderInvoiceOutstanding(castRows(data, InvoiceOutstandingRow.class));
                 break;
             case CUSTOMER_COLLECTIONS:
-                renderCustomerCollections((List<CustomerCollectionRow>) data);
+                renderCustomerCollections(castRows(data, CustomerCollectionRow.class));
                 break;
             case DAILY_SUMMARY:
-                renderDailySummary((List<DailyBusinessSummaryRow>) data);
+                renderDailySummary(castRows(data, DailyBusinessSummaryRow.class));
                 break;
             case MONTHLY_SUMMARY:
-                renderMonthlySummary((List<MonthlyBusinessSummaryRow>) data);
+                renderMonthlySummary(castRows(data, MonthlyBusinessSummaryRow.class));
                 break;
             case COMMODITY_SUMMARY:
-                renderCommoditySummary((List<CommoditySummaryRow>) data);
+                renderCommoditySummary(castRows(data, CommoditySummaryRow.class));
                 break;
         }
 
-        tblReport.setItems(filteredReportData);
+        SortedList<Object> sortedReportData = new SortedList<>(filteredReportData);
+        sortedReportData.comparatorProperty().bind(tblReport.comparatorProperty());
+        tblReport.setItems(sortedReportData);
+        applySearchFilter(txtSearch != null ? txtSearch.getText() : "");
         btnExportPdf.setDisable(rawReportData.isEmpty());
         btnPrint.setDisable(rawReportData.isEmpty());
         lblStatus.setText(String.format("Report: %s | Compiled %d row(s) | Generated at %s",
@@ -577,15 +625,15 @@ public class ReportController {
         colId.setCellValueFactory(r -> new SimpleStringProperty(String.valueOf(((FarmerOutstandingRow) r.getValue()).getFarmerId())));
         colId.setPrefWidth(90);
 
-        TableColumn<Object, String> colName = new TableColumn<>("Farmer Name / शेतकरी नाव");
+        TableColumn<Object, String> colName = new TableColumn<>("Farmer Name");
         colName.setCellValueFactory(r -> new SimpleStringProperty(((FarmerOutstandingRow) r.getValue()).getFarmerName()));
         colName.setPrefWidth(180);
 
-        TableColumn<Object, String> colMobile = new TableColumn<>("Mobile / फोन");
+        TableColumn<Object, String> colMobile = new TableColumn<>("Mobile");
         colMobile.setCellValueFactory(r -> new SimpleStringProperty(((FarmerOutstandingRow) r.getValue()).getMobile()));
         colMobile.setPrefWidth(110);
 
-        TableColumn<Object, String> colVillage = new TableColumn<>("Village / गाव");
+        TableColumn<Object, String> colVillage = new TableColumn<>("Village");
         colVillage.setCellValueFactory(r -> new SimpleStringProperty(((FarmerOutstandingRow) r.getValue()).getVillage()));
         colVillage.setPrefWidth(120);
 
@@ -599,12 +647,12 @@ public class ReportController {
         colPaid.setStyle("-fx-alignment: CENTER-RIGHT;");
         colPaid.setPrefWidth(130);
 
-        TableColumn<Object, String> colOut = new TableColumn<>("Outstanding Payable / बाकी");
+        TableColumn<Object, String> colOut = new TableColumn<>("Outstanding Payable");
         colOut.setCellValueFactory(r -> new SimpleStringProperty(((FarmerOutstandingRow) r.getValue()).getFormattedOutstandingPayable()));
         colOut.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
         colOut.setPrefWidth(140);
 
-        TableColumn<Object, String> colAdv = new TableColumn<>("Advance Balance / आगाऊ");
+        TableColumn<Object, String> colAdv = new TableColumn<>("Advance Balance");
         colAdv.setCellValueFactory(r -> new SimpleStringProperty(((FarmerOutstandingRow) r.getValue()).getFormattedAdvanceBalance()));
         colAdv.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #0284c7;");
         colAdv.setPrefWidth(130);
@@ -613,9 +661,9 @@ public class ReportController {
         rawReportData.addAll(rows);
 
         // Update KPIs
-        BigDecimal totBills = rows.stream().map(FarmerOutstandingRow::getTotalFinalizedBills).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totPaid = rows.stream().map(FarmerOutstandingRow::getTotalAllocatedPayments).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totOut = rows.stream().map(FarmerOutstandingRow::getOutstandingPayable).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totBills = sumDecimals(rows, FarmerOutstandingRow::getTotalFinalizedBills);
+        BigDecimal totPaid = sumDecimals(rows, FarmerOutstandingRow::getTotalAllocatedPayments);
+        BigDecimal totOut = sumDecimals(rows, FarmerOutstandingRow::getOutstandingPayable);
 
         setKpis("👨‍🌾", "TOTAL FARMERS", String.valueOf(rows.size()), "Active accounts",
                 "💰", "TOTAL BILLS (NET)", CurrencyFormatter.format(totBills), "Produce dues",
@@ -624,33 +672,33 @@ public class ReportController {
     }
 
     private void renderFarmerStatement(FarmerLedgerStatement stmt) {
-        TableColumn<Object, String> colDate = new TableColumn<>("Date / दिनांक");
+        TableColumn<Object, String> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(r -> new SimpleStringProperty(((FarmerLedgerEntry) r.getValue()).getFormattedDate()));
         colDate.setPrefWidth(100);
 
-        TableColumn<Object, String> colType = new TableColumn<>("Type / प्रकार");
+        TableColumn<Object, String> colType = new TableColumn<>("Type");
         colType.setCellValueFactory(r -> new SimpleStringProperty(((FarmerLedgerEntry) r.getValue()).getTransactionType()));
         colType.setPrefWidth(100);
 
-        TableColumn<Object, String> colRef = new TableColumn<>("Ref / पावती क्र.");
+        TableColumn<Object, String> colRef = new TableColumn<>("Ref No");
         colRef.setCellValueFactory(r -> new SimpleStringProperty(((FarmerLedgerEntry) r.getValue()).getReferenceNumber()));
         colRef.setPrefWidth(110);
 
-        TableColumn<Object, String> colDesc = new TableColumn<>("Description / तपशील");
+        TableColumn<Object, String> colDesc = new TableColumn<>("Description");
         colDesc.setCellValueFactory(r -> new SimpleStringProperty(((FarmerLedgerEntry) r.getValue()).getDescription()));
         colDesc.setPrefWidth(220);
 
-        TableColumn<Object, String> colDebit = new TableColumn<>("Paid (Debit / नावे)");
+        TableColumn<Object, String> colDebit = new TableColumn<>("Paid (Debit)");
         colDebit.setCellValueFactory(r -> new SimpleStringProperty(((FarmerLedgerEntry) r.getValue()).getFormattedDebit()));
         colDebit.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #e11d48;");
         colDebit.setPrefWidth(120);
 
-        TableColumn<Object, String> colCredit = new TableColumn<>("Bill (Credit / जमा)");
+        TableColumn<Object, String> colCredit = new TableColumn<>("Bill (Credit)");
         colCredit.setCellValueFactory(r -> new SimpleStringProperty(((FarmerLedgerEntry) r.getValue()).getFormattedCredit()));
         colCredit.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #0284c7;");
         colCredit.setPrefWidth(120);
 
-        TableColumn<Object, String> colBal = new TableColumn<>("Running Payable / बाकी");
+        TableColumn<Object, String> colBal = new TableColumn<>("Running Payable");
         colBal.setCellValueFactory(r -> new SimpleStringProperty(((FarmerLedgerEntry) r.getValue()).getFormattedRunningBalance()));
         colBal.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
         colBal.setPrefWidth(140);
@@ -667,24 +715,24 @@ public class ReportController {
     }
 
     private void renderFarmerSales(List<FarmerSalesRow> rows) {
-        TableColumn<Object, String> colBillNo = new TableColumn<>("Bill No / पावती क्र.");
+        TableColumn<Object, String> colBillNo = new TableColumn<>("Bill No");
         colBillNo.setCellValueFactory(r -> new SimpleStringProperty(((FarmerSalesRow) r.getValue()).getBillNo()));
         colBillNo.setPrefWidth(110);
 
-        TableColumn<Object, String> colDate = new TableColumn<>("Date / दिनांक");
+        TableColumn<Object, String> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(r -> new SimpleStringProperty(((FarmerSalesRow) r.getValue()).getFormattedBillDate()));
         colDate.setPrefWidth(100);
 
-        TableColumn<Object, String> colFarmer = new TableColumn<>("Farmer Name / शेतकरी नाव");
+        TableColumn<Object, String> colFarmer = new TableColumn<>("Farmer Name");
         colFarmer.setCellValueFactory(r -> new SimpleStringProperty(((FarmerSalesRow) r.getValue()).getFarmerName()));
         colFarmer.setPrefWidth(160);
 
-        TableColumn<Object, String> colBags = new TableColumn<>("Bags / पोती");
+        TableColumn<Object, String> colBags = new TableColumn<>("Bags");
         colBags.setCellValueFactory(r -> new SimpleStringProperty(String.valueOf(((FarmerSalesRow) r.getValue()).getBagCount())));
         colBags.setStyle("-fx-alignment: CENTER;");
         colBags.setPrefWidth(80);
 
-        TableColumn<Object, String> colWeight = new TableColumn<>("Weight (KG) / वजन");
+        TableColumn<Object, String> colWeight = new TableColumn<>("Weight (KG)");
         colWeight.setCellValueFactory(r -> new SimpleStringProperty(((FarmerSalesRow) r.getValue()).getFormattedWeight()));
         colWeight.setStyle("-fx-alignment: CENTER-RIGHT;");
         colWeight.setPrefWidth(110);
@@ -694,12 +742,12 @@ public class ReportController {
         colGross.setStyle("-fx-alignment: CENTER-RIGHT;");
         colGross.setPrefWidth(130);
 
-        TableColumn<Object, String> colExp = new TableColumn<>("Expenses / कपात");
+        TableColumn<Object, String> colExp = new TableColumn<>("Deductions");
         colExp.setCellValueFactory(r -> new SimpleStringProperty(((FarmerSalesRow) r.getValue()).getFormattedExpenses()));
         colExp.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #e11d48;");
         colExp.setPrefWidth(110);
 
-        TableColumn<Object, String> colNet = new TableColumn<>("Net Payable / निव्वळ देणे");
+        TableColumn<Object, String> colNet = new TableColumn<>("Net Payable");
         colNet.setCellValueFactory(r -> new SimpleStringProperty(((FarmerSalesRow) r.getValue()).getFormattedNetPayable()));
         colNet.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
         colNet.setPrefWidth(130);
@@ -708,8 +756,8 @@ public class ReportController {
         rawReportData.addAll(rows);
 
         int totalBags = rows.stream().mapToInt(FarmerSalesRow::getBagCount).sum();
-        BigDecimal gross = rows.stream().map(FarmerSalesRow::getGrossTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal net = rows.stream().map(FarmerSalesRow::getNetPayable).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal gross = sumDecimals(rows, FarmerSalesRow::getGrossTotal);
+        BigDecimal net = sumDecimals(rows, FarmerSalesRow::getNetPayable);
 
         setKpis("🧾", "TOTAL BILLS", String.valueOf(rows.size()), "Finalized auction patti",
                 "📦", "TOTAL BAGS", String.valueOf(totalBags), "Produce inward",
@@ -718,29 +766,29 @@ public class ReportController {
     }
 
     private void renderFarmerPayments(List<FarmerPaymentRow> rows) {
-        TableColumn<Object, String> colPayNo = new TableColumn<>("Payment No / पावती");
+        TableColumn<Object, String> colPayNo = new TableColumn<>("Payment No");
         colPayNo.setCellValueFactory(r -> new SimpleStringProperty(((FarmerPaymentRow) r.getValue()).getPaymentNumber()));
         colPayNo.setPrefWidth(110);
 
-        TableColumn<Object, String> colDate = new TableColumn<>("Date / दिनांक");
+        TableColumn<Object, String> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(r -> new SimpleStringProperty(((FarmerPaymentRow) r.getValue()).getFormattedPaymentDate()));
         colDate.setPrefWidth(100);
 
-        TableColumn<Object, String> colFarmer = new TableColumn<>("Farmer Name / शेतकरी नाव");
+        TableColumn<Object, String> colFarmer = new TableColumn<>("Farmer Name");
         colFarmer.setCellValueFactory(r -> new SimpleStringProperty(((FarmerPaymentRow) r.getValue()).getFarmerName()));
         colFarmer.setPrefWidth(180);
 
-        TableColumn<Object, String> colMode = new TableColumn<>("Mode / पद्धत");
+        TableColumn<Object, String> colMode = new TableColumn<>("Mode");
         colMode.setCellValueFactory(r -> new SimpleStringProperty(((FarmerPaymentRow) r.getValue()).getPaymentMode()));
         colMode.setStyle("-fx-alignment: CENTER;");
         colMode.setPrefWidth(90);
 
-        TableColumn<Object, String> colAmt = new TableColumn<>("Total Paid / रक्कम");
+        TableColumn<Object, String> colAmt = new TableColumn<>("Total Paid");
         colAmt.setCellValueFactory(r -> new SimpleStringProperty(((FarmerPaymentRow) r.getValue()).getFormattedAmount()));
         colAmt.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold;");
         colAmt.setPrefWidth(120);
 
-        TableColumn<Object, String> colAlloc = new TableColumn<>("Allocated / खतावलेली");
+        TableColumn<Object, String> colAlloc = new TableColumn<>("Allocated");
         colAlloc.setCellValueFactory(r -> new SimpleStringProperty(((FarmerPaymentRow) r.getValue()).getFormattedAllocatedAmount()));
         colAlloc.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #16a34a;");
         colAlloc.setPrefWidth(120);
@@ -753,9 +801,9 @@ public class ReportController {
         tblReport.getColumns().addAll(colPayNo, colDate, colFarmer, colMode, colAmt, colAlloc, colAdv);
         rawReportData.addAll(rows);
 
-        BigDecimal totPaid = rows.stream().map(FarmerPaymentRow::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totAlloc = rows.stream().map(FarmerPaymentRow::getAllocatedAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totAdv = rows.stream().map(FarmerPaymentRow::getUnallocatedAdvance).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totPaid = sumDecimals(rows, FarmerPaymentRow::getAmount);
+        BigDecimal totAlloc = sumDecimals(rows, FarmerPaymentRow::getAllocatedAmount);
+        BigDecimal totAdv = sumDecimals(rows, FarmerPaymentRow::getUnallocatedAdvance);
 
         setKpis("💳", "PAYMENTS COUNT", String.valueOf(rows.size()), "Disbursement vouchers",
                 "💰", "TOTAL PAID", CurrencyFormatter.format(totPaid), "Total cash/bank paid",
@@ -768,15 +816,15 @@ public class ReportController {
         colId.setCellValueFactory(r -> new SimpleStringProperty(String.valueOf(((CustomerOutstandingRow) r.getValue()).getCustomerId())));
         colId.setPrefWidth(100);
 
-        TableColumn<Object, String> colName = new TableColumn<>("Customer / ग्राहक नाव");
+        TableColumn<Object, String> colName = new TableColumn<>("Customer Name");
         colName.setCellValueFactory(r -> new SimpleStringProperty(((CustomerOutstandingRow) r.getValue()).getCustomerName()));
         colName.setPrefWidth(170);
 
-        TableColumn<Object, String> colMobile = new TableColumn<>("Mobile / फोन");
+        TableColumn<Object, String> colMobile = new TableColumn<>("Mobile");
         colMobile.setCellValueFactory(r -> new SimpleStringProperty(((CustomerOutstandingRow) r.getValue()).getMobile()));
         colMobile.setPrefWidth(110);
 
-        TableColumn<Object, String> colFirm = new TableColumn<>("Business / दुकान / फर्म");
+        TableColumn<Object, String> colFirm = new TableColumn<>("Business / Firm");
         colFirm.setCellValueFactory(r -> new SimpleStringProperty(((CustomerOutstandingRow) r.getValue()).getBusinessName()));
         colFirm.setPrefWidth(150);
 
@@ -790,7 +838,7 @@ public class ReportController {
         colPaid.setStyle("-fx-alignment: CENTER-RIGHT;");
         colPaid.setPrefWidth(120);
 
-        TableColumn<Object, String> colDue = new TableColumn<>("Pending Udhari / बाकी");
+        TableColumn<Object, String> colDue = new TableColumn<>("Pending Udhari");
         colDue.setCellValueFactory(r -> new SimpleStringProperty(((CustomerOutstandingRow) r.getValue()).getFormattedPendingUdhari()));
         colDue.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold; -fx-text-fill: #e11d48;");
         colDue.setPrefWidth(140);
@@ -803,9 +851,9 @@ public class ReportController {
         tblReport.getColumns().addAll(colId, colName, colMobile, colFirm, colSales, colPaid, colDue, colAdv);
         rawReportData.addAll(rows);
 
-        BigDecimal totSales = rows.stream().map(CustomerOutstandingRow::getTotalFinalizedSales).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totPaid = rows.stream().map(CustomerOutstandingRow::getTotalAllocatedPayments).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totDue = rows.stream().map(CustomerOutstandingRow::getPendingUdhari).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totSales = sumDecimals(rows, CustomerOutstandingRow::getTotalFinalizedSales);
+        BigDecimal totPaid = sumDecimals(rows, CustomerOutstandingRow::getTotalAllocatedPayments);
+        BigDecimal totDue = sumDecimals(rows, CustomerOutstandingRow::getPendingUdhari);
 
         setKpis("👥", "TOTAL CUSTOMERS", String.valueOf(rows.size()), "Buyer accounts",
                 "📈", "TOTAL SALES", CurrencyFormatter.format(totSales), "Finalized invoice turnover",
@@ -814,28 +862,28 @@ public class ReportController {
     }
 
     private void renderCustomerStatement(CustomerLedgerStatement stmt) {
-        TableColumn<Object, String> colDate = new TableColumn<>("Date / दिनांक");
+        TableColumn<Object, String> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(r -> new SimpleStringProperty(((CustomerLedgerEntry) r.getValue()).getFormattedDate()));
         colDate.setPrefWidth(100);
 
-        TableColumn<Object, String> colType = new TableColumn<>("Type / प्रकार");
+        TableColumn<Object, String> colType = new TableColumn<>("Type");
         colType.setCellValueFactory(r -> new SimpleStringProperty(((CustomerLedgerEntry) r.getValue()).getTransactionType()));
         colType.setPrefWidth(100);
 
-        TableColumn<Object, String> colRef = new TableColumn<>("Ref / नोंद क्र.");
+        TableColumn<Object, String> colRef = new TableColumn<>("Ref No");
         colRef.setCellValueFactory(r -> new SimpleStringProperty(((CustomerLedgerEntry) r.getValue()).getReferenceNumber()));
         colRef.setPrefWidth(110);
 
-        TableColumn<Object, String> colDesc = new TableColumn<>("Description / तपशील");
+        TableColumn<Object, String> colDesc = new TableColumn<>("Description");
         colDesc.setCellValueFactory(r -> new SimpleStringProperty(((CustomerLedgerEntry) r.getValue()).getDescription()));
         colDesc.setPrefWidth(220);
 
-        TableColumn<Object, String> colCredit = new TableColumn<>("Paid (Credit / जमा)");
+        TableColumn<Object, String> colCredit = new TableColumn<>("Paid (Credit)");
         colCredit.setCellValueFactory(r -> new SimpleStringProperty(((CustomerLedgerEntry) r.getValue()).getFormattedCredit()));
         colCredit.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #16a34a;");
         colCredit.setPrefWidth(120);
 
-        TableColumn<Object, String> colDebit = new TableColumn<>("Sale (Debit / नावे)");
+        TableColumn<Object, String> colDebit = new TableColumn<>("Sale (Debit)");
         colDebit.setCellValueFactory(r -> new SimpleStringProperty(((CustomerLedgerEntry) r.getValue()).getFormattedDebit()));
         colDebit.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #e11d48;");
         colDebit.setPrefWidth(120);
@@ -857,19 +905,19 @@ public class ReportController {
     }
 
     private void renderInvoiceOutstanding(List<InvoiceOutstandingRow> rows) {
-        TableColumn<Object, String> colInvNo = new TableColumn<>("Invoice No / बिल क्र.");
+        TableColumn<Object, String> colInvNo = new TableColumn<>("Invoice No");
         colInvNo.setCellValueFactory(r -> new SimpleStringProperty(((InvoiceOutstandingRow) r.getValue()).getInvoiceNo()));
         colInvNo.setPrefWidth(110);
 
-        TableColumn<Object, String> colDate = new TableColumn<>("Date / दिनांक");
+        TableColumn<Object, String> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(r -> new SimpleStringProperty(((InvoiceOutstandingRow) r.getValue()).getFormattedSaleDate()));
         colDate.setPrefWidth(100);
 
-        TableColumn<Object, String> colCust = new TableColumn<>("Customer Name / ग्राहक");
+        TableColumn<Object, String> colCust = new TableColumn<>("Customer Name");
         colCust.setCellValueFactory(r -> new SimpleStringProperty(((InvoiceOutstandingRow) r.getValue()).getCustomerName()));
         colCust.setPrefWidth(160);
 
-        TableColumn<Object, String> colFirm = new TableColumn<>("Business / फर्म");
+        TableColumn<Object, String> colFirm = new TableColumn<>("Business");
         colFirm.setCellValueFactory(r -> new SimpleStringProperty(((InvoiceOutstandingRow) r.getValue()).getCustomerBusiness()));
         colFirm.setPrefWidth(130);
 
@@ -883,12 +931,12 @@ public class ReportController {
         colPaid.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #16a34a;");
         colPaid.setPrefWidth(110);
 
-        TableColumn<Object, String> colPending = new TableColumn<>("Pending Due / बाकी");
+        TableColumn<Object, String> colPending = new TableColumn<>("Pending Due");
         colPending.setCellValueFactory(r -> new SimpleStringProperty(((InvoiceOutstandingRow) r.getValue()).getFormattedPendingAmount()));
         colPending.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold; -fx-text-fill: #e11d48;");
         colPending.setPrefWidth(120);
 
-        TableColumn<Object, String> colStatus = new TableColumn<>("Status / स्थिती");
+        TableColumn<Object, String> colStatus = new TableColumn<>("Status");
         colStatus.setCellValueFactory(r -> new SimpleStringProperty(((InvoiceOutstandingRow) r.getValue()).getPaymentStatus()));
         colStatus.setStyle("-fx-alignment: CENTER; -fx-font-weight: bold;");
         colStatus.setPrefWidth(110);
@@ -896,9 +944,9 @@ public class ReportController {
         tblReport.getColumns().addAll(colInvNo, colDate, colCust, colFirm, colTot, colPaid, colPending, colStatus);
         rawReportData.addAll(rows);
 
-        BigDecimal totInv = rows.stream().map(InvoiceOutstandingRow::getInvoiceTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totPaid = rows.stream().map(InvoiceOutstandingRow::getAmountPaid).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totPending = rows.stream().map(InvoiceOutstandingRow::getPendingAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totInv = sumDecimals(rows, InvoiceOutstandingRow::getInvoiceTotal);
+        BigDecimal totPaid = sumDecimals(rows, InvoiceOutstandingRow::getAmountPaid);
+        BigDecimal totPending = sumDecimals(rows, InvoiceOutstandingRow::getPendingAmount);
 
         setKpis("🧾", "TOTAL INVOICES", String.valueOf(rows.size()), "Credit sales bills",
                 "💰", "INVOICED AMOUNT", CurrencyFormatter.format(totInv), "Billed produce total",
@@ -907,19 +955,19 @@ public class ReportController {
     }
 
     private void renderCustomerCollections(List<CustomerCollectionRow> rows) {
-        TableColumn<Object, String> colPayNo = new TableColumn<>("Payment No / नोंद क्र.");
+        TableColumn<Object, String> colPayNo = new TableColumn<>("Payment No");
         colPayNo.setCellValueFactory(r -> new SimpleStringProperty(((CustomerCollectionRow) r.getValue()).getPaymentNumber()));
         colPayNo.setPrefWidth(110);
 
-        TableColumn<Object, String> colDate = new TableColumn<>("Date / दिनांक");
+        TableColumn<Object, String> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(r -> new SimpleStringProperty(((CustomerCollectionRow) r.getValue()).getFormattedPaymentDate()));
         colDate.setPrefWidth(100);
 
-        TableColumn<Object, String> colCust = new TableColumn<>("Customer / ग्राहक");
+        TableColumn<Object, String> colCust = new TableColumn<>("Customer");
         colCust.setCellValueFactory(r -> new SimpleStringProperty(((CustomerCollectionRow) r.getValue()).getCustomerName()));
         colCust.setPrefWidth(170);
 
-        TableColumn<Object, String> colMode = new TableColumn<>("Mode / पद्धत");
+        TableColumn<Object, String> colMode = new TableColumn<>("Mode");
         colMode.setCellValueFactory(r -> new SimpleStringProperty(((CustomerCollectionRow) r.getValue()).getPaymentMode()));
         colMode.setStyle("-fx-alignment: CENTER;");
         colMode.setPrefWidth(90);
@@ -942,9 +990,9 @@ public class ReportController {
         tblReport.getColumns().addAll(colPayNo, colDate, colCust, colMode, colAmt, colAlloc, colAdv);
         rawReportData.addAll(rows);
 
-        BigDecimal totRec = rows.stream().map(CustomerCollectionRow::getAmountReceived).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totAlloc = rows.stream().map(CustomerCollectionRow::getAllocatedAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totAdv = rows.stream().map(CustomerCollectionRow::getUnallocatedAdvance).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totRec = sumDecimals(rows, CustomerCollectionRow::getAmountReceived);
+        BigDecimal totAlloc = sumDecimals(rows, CustomerCollectionRow::getAllocatedAmount);
+        BigDecimal totAdv = sumDecimals(rows, CustomerCollectionRow::getUnallocatedAdvance);
 
         setKpis("📥", "COLLECTIONS COUNT", String.valueOf(rows.size()), "Internal records",
                 "💰", "TOTAL RECEIVED", CurrencyFormatter.format(totRec), "Customer collections",
@@ -953,7 +1001,7 @@ public class ReportController {
     }
 
     private void renderDailySummary(List<DailyBusinessSummaryRow> rows) {
-        TableColumn<Object, String> colDate = new TableColumn<>("Trade Date / दिनांक");
+        TableColumn<Object, String> colDate = new TableColumn<>("Trade Date");
         colDate.setCellValueFactory(r -> new SimpleStringProperty(((DailyBusinessSummaryRow) r.getValue()).getFormattedDate()));
         colDate.setPrefWidth(110);
 
@@ -980,10 +1028,10 @@ public class ReportController {
         tblReport.getColumns().addAll(colDate, colFarmerBills, colCustSales, colFarmerPay, colCustRec);
         rawReportData.addAll(rows);
 
-        BigDecimal totFB = rows.stream().map(DailyBusinessSummaryRow::getFarmerSalesTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totCS = rows.stream().map(DailyBusinessSummaryRow::getCustomerSalesTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totFP = rows.stream().map(DailyBusinessSummaryRow::getFarmerPaymentsTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totCC = rows.stream().map(DailyBusinessSummaryRow::getCustomerCollectionsTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totFB = sumDecimals(rows, DailyBusinessSummaryRow::getFarmerSalesTotal);
+        BigDecimal totCS = sumDecimals(rows, DailyBusinessSummaryRow::getCustomerSalesTotal);
+        BigDecimal totFP = sumDecimals(rows, DailyBusinessSummaryRow::getFarmerPaymentsTotal);
+        BigDecimal totCC = sumDecimals(rows, DailyBusinessSummaryRow::getCustomerCollectionsTotal);
 
         setKpis("👨‍🌾", "FARMER BILLS TOTAL", CurrencyFormatter.format(totFB), "Produce payable",
                 "👥", "CUSTOMER SALES TOTAL", CurrencyFormatter.format(totCS), "Trade invoices",
@@ -992,7 +1040,7 @@ public class ReportController {
     }
 
     private void renderMonthlySummary(List<MonthlyBusinessSummaryRow> rows) {
-        TableColumn<Object, String> colMonth = new TableColumn<>("Month / महिना");
+        TableColumn<Object, String> colMonth = new TableColumn<>("Month");
         colMonth.setCellValueFactory(r -> new SimpleStringProperty(((MonthlyBusinessSummaryRow) r.getValue()).getMonthName()));
         colMonth.setPrefWidth(120);
 
@@ -1019,10 +1067,10 @@ public class ReportController {
         tblReport.getColumns().addAll(colMonth, colFarmerBills, colCustSales, colFarmerPay, colCustRec);
         rawReportData.addAll(rows);
 
-        BigDecimal totFB = rows.stream().map(MonthlyBusinessSummaryRow::getFarmerSalesTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totCS = rows.stream().map(MonthlyBusinessSummaryRow::getCustomerSalesTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totFP = rows.stream().map(MonthlyBusinessSummaryRow::getFarmerPaymentsTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totCC = rows.stream().map(MonthlyBusinessSummaryRow::getCustomerCollectionsTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totFB = sumDecimals(rows, MonthlyBusinessSummaryRow::getFarmerSalesTotal);
+        BigDecimal totCS = sumDecimals(rows, MonthlyBusinessSummaryRow::getCustomerSalesTotal);
+        BigDecimal totFP = sumDecimals(rows, MonthlyBusinessSummaryRow::getFarmerPaymentsTotal);
+        BigDecimal totCC = sumDecimals(rows, MonthlyBusinessSummaryRow::getCustomerCollectionsTotal);
 
         setKpis("👨‍🌾", "FARMER BILLS TOTAL", CurrencyFormatter.format(totFB), "Produce turnover",
                 "👥", "CUSTOMER SALES TOTAL", CurrencyFormatter.format(totCS), "Sales volume",
@@ -1031,26 +1079,26 @@ public class ReportController {
     }
 
     private void renderCommoditySummary(List<CommoditySummaryRow> rows) {
-        TableColumn<Object, String> colName = new TableColumn<>("Commodity / शेतमाल");
-        colName.setCellValueFactory(r -> new SimpleStringProperty(((CommoditySummaryRow) r.getValue()).getCommodityName()));
-        colName.setPrefWidth(160);
+        TableColumn<Object, String> colName = new TableColumn<>("Commodity");
+        colName.setCellValueFactory(r -> new SimpleStringProperty(((CommoditySummaryRow) r.getValue()).getCommodityDisplay()));
+        colName.setPrefWidth(210);
 
-        TableColumn<Object, String> colUnit = new TableColumn<>("Unit / एकक");
+        TableColumn<Object, String> colUnit = new TableColumn<>("Unit");
         colUnit.setCellValueFactory(r -> new SimpleStringProperty(((CommoditySummaryRow) r.getValue()).getUnit()));
         colUnit.setStyle("-fx-alignment: CENTER;");
         colUnit.setPrefWidth(80);
 
-        TableColumn<Object, String> colBills = new TableColumn<>("Bills / पट्ट्या");
+        TableColumn<Object, String> colBills = new TableColumn<>("Bills");
         colBills.setCellValueFactory(r -> new SimpleStringProperty(String.valueOf(((CommoditySummaryRow) r.getValue()).getFarmerBillsCount())));
         colBills.setStyle("-fx-alignment: CENTER;");
         colBills.setPrefWidth(90);
 
-        TableColumn<Object, String> colBags = new TableColumn<>("Total Bags / पोती");
+        TableColumn<Object, String> colBags = new TableColumn<>("Total Bags");
         colBags.setCellValueFactory(r -> new SimpleStringProperty(String.valueOf(((CommoditySummaryRow) r.getValue()).getTotalBags())));
         colBags.setStyle("-fx-alignment: CENTER;");
         colBags.setPrefWidth(110);
 
-        TableColumn<Object, String> colWeight = new TableColumn<>("Net Weight (KG) / वजन");
+        TableColumn<Object, String> colWeight = new TableColumn<>("Net Weight (KG)");
         colWeight.setCellValueFactory(r -> new SimpleStringProperty(((CommoditySummaryRow) r.getValue()).getFormattedFarmerWeight()));
         colWeight.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold;");
         colWeight.setPrefWidth(140);
@@ -1064,16 +1112,26 @@ public class ReportController {
         rawReportData.addAll(rows);
 
         int totalBags = rows.stream().mapToInt(CommoditySummaryRow::getTotalBags).sum();
-        BigDecimal totWeight = rows.stream().map(CommoditySummaryRow::getFarmerWeightKg).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totGross = rows.stream().map(CommoditySummaryRow::getFarmerGrossValue).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totWeight = sumDecimals(rows, CommoditySummaryRow::getFarmerWeightKg);
+        BigDecimal totGross = sumDecimals(rows, CommoditySummaryRow::getFarmerGrossValue);
 
         setKpis("🌾", "COMMODITIES", String.valueOf(rows.size()), "Varieties handled",
                 "📦", "TOTAL BAGS", String.valueOf(totalBags), "Bags inward",
-                "⚖️", "TOTAL WEIGHT (KG)", CurrencyFormatter.format(totWeight) + " KG", "Physical produce",
+                "⚖️", "TOTAL WEIGHT (KG)", String.format("%.3f KG", totWeight.doubleValue()), "Physical produce",
                 "💰", "PRODUCE VALUE", CurrencyFormatter.format(totGross), "Auction turnover");
     }
 
+    private <T> BigDecimal sumDecimals(List<T> rows, java.util.function.Function<T, BigDecimal> extractor) {
+        if (rows == null || rows.isEmpty()) return BigDecimal.ZERO;
+        return rows.stream()
+                .filter(Objects::nonNull)
+                .map(extractor)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private void applySearchFilter(String query) {
+        if (filteredReportData == null) return;
         if (query == null || query.isBlank()) {
             filteredReportData.setPredicate(p -> true);
             return;
@@ -1081,6 +1139,12 @@ public class ReportController {
         String lower = query.toLowerCase().trim();
         filteredReportData.setPredicate(item -> {
             if (item == null) return false;
+            for (TableColumn<Object, ?> col : tblReport.getColumns()) {
+                Object cellVal = col.getCellData(item);
+                if (cellVal != null && cellVal.toString().toLowerCase().contains(lower)) {
+                    return true;
+                }
+            }
             return item.toString().toLowerCase().contains(lower);
         });
     }
@@ -1131,37 +1195,32 @@ public class ReportController {
 
     @FXML
     public void handleExportPdf() {
+        if (isExportBusy) return;
         if (currentReportContainer == null || rawReportData.isEmpty()) {
             showAlert(Alert.AlertType.WARNING, "No Data", "Please generate a report first before exporting.");
             return;
         }
 
-        try {
-            FileChooser fileChooser = new FileChooser();
-            fileChooser.setTitle("Save Business Report PDF");
-            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Documents (*.pdf)", "*.pdf"));
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Save Business Report PDF");
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Documents (*.pdf)", "*.pdf"));
 
-            String dateSuffix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-            String defaultFileName = currentActiveReportKind.name() + "_" + dateSuffix + ".pdf";
-            fileChooser.setInitialFileName(defaultFileName);
+        String dateSuffix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String defaultFileName = currentActiveReportKind.name() + "_" + dateSuffix + ".pdf";
+        fileChooser.setInitialFileName(defaultFileName);
 
-            Window window = tblReport.getScene() != null ? tblReport.getScene().getWindow() : null;
-            File destFile = fileChooser.showSaveDialog(window);
-
-            if (destFile != null) {
-                exportPdfToTarget(destFile);
-                showAlert(Alert.AlertType.INFORMATION, "Export Successful",
-                        "Report PDF saved successfully to:\n" + destFile.getAbsolutePath());
-                pdfReportService.openPdf(destFile);
-            }
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed exporting report to PDF: " + e.getMessage(), e);
-            showAlert(Alert.AlertType.ERROR, "Export Error", "Failed saving PDF:\n" + e.getMessage());
+        Window window = tblReport.getScene() != null ? tblReport.getScene().getWindow() : null;
+        File destFile = fileChooser.showSaveDialog(window);
+        if (destFile == null) {
+            return;
         }
+
+        runPdfExportAsync(destFile, false);
     }
 
     @FXML
     public void handlePrint() {
+        if (isExportBusy) return;
         if (currentReportContainer == null || rawReportData.isEmpty()) {
             showAlert(Alert.AlertType.WARNING, "No Data", "Please generate a report first before printing.");
             return;
@@ -1170,68 +1229,140 @@ public class ReportController {
         try {
             File tempFile = File.createTempFile("ReportPrint_", ".pdf");
             tempFile.deleteOnExit();
-            exportPdfToTarget(tempFile);
-            pdfReportService.openPdf(tempFile);
+            runPdfExportAsync(tempFile, true);
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed printing report: " + e.getMessage(), e);
-            showAlert(Alert.AlertType.ERROR, "Print Error", "Failed opening report for print:\n" + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed creating temp report file", e);
+            showAlert(Alert.AlertType.ERROR, "Print Error",
+                    com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(e, "preparing report for printing"));
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private void exportPdfToTarget(File dest) {
-        String filterDesc = getFilterDescription();
-        String dateRangeDesc = getDateRangeDescription();
+    private void runPdfExportAsync(File destFile, boolean directOpen) {
+        isExportBusy = true;
+        btnExportPdf.setDisable(true);
+        btnPrint.setDisable(true);
+        final ReportKind snapshotKind = currentActiveReportKind;
+        final Object snapshotContainer = currentReportContainer;
+        final BusinessSummaryReport snapshotBsr = generatedBusinessSummary;
+        final String snapshotFilter = generatedFilterDescription;
+        final String snapshotRange = getDateRangeDescription(generatedFromDate, generatedToDate);
+        final LocalDate snapshotFrom = generatedFromDate;
+        final LocalDate snapshotTo = generatedToDate;
 
-        switch (currentActiveReportKind) {
+        Task<File> task = new Task<>() {
+            @Override
+            protected File call() {
+                exportPdfToTarget(snapshotKind, snapshotContainer, snapshotBsr, snapshotFilter, snapshotRange, snapshotFrom, snapshotTo, destFile);
+                return destFile;
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            isExportBusy = false;
+            btnExportPdf.setDisable(rawReportData.isEmpty());
+            btnPrint.setDisable(rawReportData.isEmpty());
+            File out = task.getValue();
+            if (!directOpen) {
+                showAlert(Alert.AlertType.INFORMATION, "Export Successful",
+                        "Report PDF saved successfully to:\n" + out.getAbsolutePath());
+            }
+            pdfReportService.openPdf(out);
+        });
+
+        task.setOnFailed(e -> {
+            isExportBusy = false;
+            btnExportPdf.setDisable(rawReportData.isEmpty());
+            btnPrint.setDisable(rawReportData.isEmpty());
+            LOGGER.log(Level.SEVERE, "Failed exporting report PDF", task.getException());
+            showAlert(Alert.AlertType.ERROR, "PDF Error",
+                    com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(task.getException(), "exporting report PDF"));
+        });
+
+        Thread t = new Thread(task, "export-report-pdf");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> List<T> castRows(Object container, Class<T> rowClass) {
+        if (!(container instanceof List<?> list)) {
+            return List.of();
+        }
+        List<T> result = new ArrayList<>(list.size());
+        for (Object item : list) {
+            if (rowClass.isInstance(item)) {
+                result.add(rowClass.cast(item));
+            }
+        }
+        return result;
+    }
+
+    private void exportPdfToTarget(ReportKind kind,
+                                   Object container,
+                                   BusinessSummaryReport bsr,
+                                   String filterDesc,
+                                   String dateRangeDesc,
+                                   LocalDate fromDate,
+                                   LocalDate toDate,
+                                   File dest) {
+        switch (kind) {
             case FARMER_OUTSTANDING:
-                pdfReportService.exportFarmerOutstandingPdf((List<FarmerOutstandingRow>) currentReportContainer, filterDesc, dest);
+                pdfReportService.exportFarmerOutstandingPdf(castRows(container, FarmerOutstandingRow.class), filterDesc, dest);
                 break;
             case FARMER_STATEMENT:
-                pdfReportService.exportFarmerStatementPdf((FarmerLedgerStatement) currentReportContainer, dest);
+                pdfReportService.exportFarmerStatementPdf((FarmerLedgerStatement) container, dest);
                 break;
             case FARMER_SALES:
-                pdfReportService.exportFarmerSalesPdf((List<FarmerSalesRow>) currentReportContainer, filterDesc, dateRangeDesc, dest);
+                pdfReportService.exportFarmerSalesPdf(castRows(container, FarmerSalesRow.class), filterDesc, dateRangeDesc, dest);
                 break;
             case FARMER_PAYMENTS:
-                pdfReportService.exportFarmerPaymentPdf((List<FarmerPaymentRow>) currentReportContainer, filterDesc, dateRangeDesc, dest);
+                pdfReportService.exportFarmerPaymentPdf(castRows(container, FarmerPaymentRow.class), filterDesc, dateRangeDesc, dest);
                 break;
             case CUSTOMER_OUTSTANDING:
-                pdfReportService.exportCustomerOutstandingPdf((List<CustomerOutstandingRow>) currentReportContainer, filterDesc, dest);
+                pdfReportService.exportCustomerOutstandingPdf(castRows(container, CustomerOutstandingRow.class), filterDesc, dest);
                 break;
             case CUSTOMER_STATEMENT:
-                pdfReportService.exportCustomerStatementPdf((CustomerLedgerStatement) currentReportContainer, dest);
+                pdfReportService.exportCustomerStatementPdf((CustomerLedgerStatement) container, dest);
                 break;
             case INVOICE_OUTSTANDING:
-                pdfReportService.exportInvoiceOutstandingPdf((List<InvoiceOutstandingRow>) currentReportContainer, filterDesc, dateRangeDesc, dest);
+                pdfReportService.exportInvoiceOutstandingPdf(castRows(container, InvoiceOutstandingRow.class), filterDesc, dateRangeDesc, dest);
                 break;
             case CUSTOMER_COLLECTIONS:
-                pdfReportService.exportCustomerCollectionPdf((List<CustomerCollectionRow>) currentReportContainer, filterDesc, dateRangeDesc, dest);
+                pdfReportService.exportCustomerCollectionPdf(castRows(container, CustomerCollectionRow.class), filterDesc, dateRangeDesc, dest);
                 break;
             case DAILY_SUMMARY:
             case MONTHLY_SUMMARY:
-                // Compile BusinessSummaryReport
-                BusinessSummaryReport bsr = reportService.getBusinessSummaryReport(dpFromDate.getValue(), dpToDate.getValue());
-                boolean isMonthly = (currentActiveReportKind == ReportKind.MONTHLY_SUMMARY);
-                pdfReportService.exportBusinessSummaryPdf(bsr, isMonthly, dest);
+                BusinessSummaryReport summaryToExport = (bsr != null) ? bsr
+                        : reportService.getBusinessSummaryReport(fromDate, toDate);
+                boolean isMonthly = (kind == ReportKind.MONTHLY_SUMMARY);
+                pdfReportService.exportBusinessSummaryPdf(summaryToExport, isMonthly, dest);
                 break;
             case COMMODITY_SUMMARY:
-                pdfReportService.exportCommodityReportPdf((List<CommoditySummaryRow>) currentReportContainer, filterDesc, dateRangeDesc, dest);
+                pdfReportService.exportCommodityReportPdf(castRows(container, CommoditySummaryRow.class), filterDesc, dateRangeDesc, dest);
                 break;
         }
     }
 
     private String getFilterDescription() {
         Object val = cmbEntity.getValue();
-        if (val != null && !(val instanceof String && "All".equalsIgnoreCase(val.toString()))) {
-            return val.toString();
+        if (val == null || val instanceof String) {
+            return "All Records";
         }
-        return "All Records";
+        if (val instanceof Farmer) {
+            Farmer f = (Farmer) val;
+            return f.getFarmerName() + (f.getVillage() != null ? " (" + f.getVillage() + ")" : "");
+        }
+        if (val instanceof Customer) {
+            Customer c = (Customer) val;
+            return c.getCustomerName() + (c.getBusinessName() != null ? " (" + c.getBusinessName() + ")" : "");
+        }
+        if (val instanceof Commodity) {
+            return ((Commodity) val).getDisplayName();
+        }
+        return val.toString();
     }
 
-    private String getDateRangeDescription() {
-        LocalDate f = dpFromDate.getValue();
-        LocalDate t = dpToDate.getValue();
+    private String getDateRangeDescription(LocalDate f, LocalDate t) {
         if (f != null && t != null) {
             return DateTimeUtil.formatDate(f) + " to " + DateTimeUtil.formatDate(t);
         }

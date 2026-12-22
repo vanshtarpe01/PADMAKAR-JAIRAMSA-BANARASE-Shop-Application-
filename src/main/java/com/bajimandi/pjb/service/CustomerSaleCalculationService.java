@@ -1,6 +1,8 @@
 package com.bajimandi.pjb.service;
 
 import com.bajimandi.pjb.model.CustomerSaleItem;
+import com.bajimandi.pjb.model.RateUnit;
+import com.bajimandi.pjb.util.FinancialCalculator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -33,15 +35,11 @@ public class CustomerSaleCalculationService {
      * @return Line total in Rupees (scale 2).
      */
     public BigDecimal calculateLineTotal(BigDecimal quantityKg, BigDecimal ratePer10Kg) {
-        if (quantityKg == null || ratePer10Kg == null ||
-                quantityKg.compareTo(BigDecimal.ZERO) <= 0 ||
-                ratePer10Kg.compareTo(BigDecimal.ZERO) < 0) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        }
+        return calculateLineTotal(0, quantityKg, ratePer10Kg, RateUnit.PER_10_KG);
+    }
 
-        return quantityKg.divide(BigDecimal.TEN, 4, RoundingMode.HALF_UP)
-                .multiply(ratePer10Kg)
-                .setScale(2, RoundingMode.HALF_UP);
+    public BigDecimal calculateLineTotal(int bagCount, BigDecimal quantityKg, BigDecimal rate, RateUnit rateUnit) {
+        return FinancialCalculator.calculateProduceLineTotal(bagCount, quantityKg, rate, rateUnit);
     }
 
     /**

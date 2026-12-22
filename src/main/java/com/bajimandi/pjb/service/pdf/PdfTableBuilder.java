@@ -3,7 +3,6 @@ package com.bajimandi.pjb.service.pdf;
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 
-import java.awt.Color;
 import java.math.BigDecimal;
 
 /**
@@ -62,7 +61,7 @@ public class PdfTableBuilder {
     }
 
     public PdfTableBuilder addEmptyNotice(String notice) {
-        PdfPCell cell = new PdfPCell(new Phrase(notice, PdfFormattingUtil.FONT_SUBTITLE));
+        PdfPCell cell = new PdfPCell(PdfFormattingUtil.createMixedPhrase(notice, PdfFormattingUtil.FONT_SUBTITLE));
         cell.setColspan(columnCount);
         cell.setHorizontalAlignment(Element.ALIGN_CENTER);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);

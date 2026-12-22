@@ -155,10 +155,8 @@ public class CommoditySummaryRow {
     }
 
     public String getCommodityDisplay() {
-        if (marathiName != null && !marathiName.isBlank()) {
-            return commodityName + " (" + marathiName + ")";
-        }
-        return commodityName != null ? commodityName : "-";
+        String formatted = com.bajimandi.pjb.util.BilingualNameFormatter.format(commodityName, marathiName);
+        return formatted.isEmpty() ? "-" : formatted;
     }
 
     public String getFormattedFarmerWeight() {

@@ -19,8 +19,8 @@
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS">
                     <HBox alignment="CENTER_LEFT" spacing="8.0">
                         <Label text="👤" style="-fx-font-size: 20px;"/>
-                        <Label fx:id="lblDialogTitle" text="Register New Customer / नवीन ग्राहक नोंदणी"
-                               style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                        <Label fx:id="lblDialogTitle" text="Register New Customer"
+                               style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
                     </HBox>
                     <Label fx:id="lblDialogSubtitle"
                            text="Create wholesale buyer profiles, configure credit limits, and set opening balances"
@@ -42,16 +42,16 @@
                   style="-fx-background-color: #fffbeb; -fx-border-color: #fcd34d; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-padding: 10px 14px;">
                 <HBox alignment="CENTER_LEFT" spacing="6.0">
                     <Label text="⚠️" style="-fx-font-size: 14px;"/>
-                    <Label text="Potential Duplicate Notice / संभाव्य डुप्लिकेट ग्राहक इशारा"
-                           style="-fx-font-weight: bold; -fx-text-fill: #92400e; -fx-font-size: 12px;"/>
+                    <Label text="Potential Duplicate Notice"
+                           style="-fx-font-weight: bold; -fx-text-fill: #92400e; -fx-font-size: 14px;"/>
                 </HBox>
                 <Label fx:id="lblDuplicateWarningText" text="A customer with similar details already exists." wrapText="true"
-                       style="-fx-text-fill: #78350f; -fx-font-size: 11px;"/>
+                       style="-fx-text-fill: #78350f; -fx-font-size: 13px;"/>
             </VBox>
 
             <!-- 1. Personal & Business Information Card -->
             <VBox spacing="12.0" styleClass="card">
-                <Label text="1. Personal &amp; Firm Information / वैयक्तिक व पेढी तपशील" styleClass="card-title"/>
+                <Label text="1. Personal &amp; Business Information" styleClass="card-title"/>
 
                 <GridPane hgap="16.0" vgap="12.0">
                     <columnConstraints>
@@ -61,31 +61,31 @@
 
                     <!-- Customer Name -->
                     <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
-                        <Label text="Customer Name / ग्राहक नाव: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
-                        <TextField fx:id="txtName" promptText="Enter full name of customer / buyer" prefHeight="36.0"/>
+                        <Label text="Customer Name: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                        <TextField fx:id="txtName" promptText="Enter full name of customer / buyer" prefHeight="40.0"/>
                     </VBox>
 
                     <!-- Mobile Number -->
                     <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
-                        <Label text="Mobile Number / मोबाईल क्र.:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
-                        <TextField fx:id="txtMobile" promptText="10-digit mobile number (e.g. 9876543210)" prefHeight="36.0"/>
+                        <Label text="Mobile Number:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                        <TextField fx:id="txtMobile" promptText="10-digit mobile number (e.g. 9876543210)" prefHeight="40.0"/>
                     </VBox>
 
                     <!-- Business / Firm Name -->
                     <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="0">
-                        <Label text="Business / Firm Name / दुकान किंवा फर्मचे नाव:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
-                        <TextField fx:id="txtBusinessName" promptText="Shop, trading firm, or hotel name" prefHeight="36.0"/>
+                        <Label text="Business / Firm Name:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                        <TextField fx:id="txtBusinessName" promptText="Shop, trading firm, or hotel name" prefHeight="40.0"/>
                     </VBox>
 
                     <!-- Village / Town -->
                     <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="1">
-                        <Label text="Village / Location / गाव किंवा ठिकाण:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
-                        <TextField fx:id="txtVillage" promptText="Town, village, or market location" prefHeight="36.0"/>
+                        <Label text="Village / Location:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                        <TextField fx:id="txtVillage" promptText="Town, village, or market location" prefHeight="40.0"/>
                     </VBox>
 
                     <!-- Full Address -->
                     <VBox spacing="4.0" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="2">
-                        <Label text="Address / पूर्ण पत्ता:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                        <Label text="Full Address:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
                         <TextArea fx:id="txtAddress" promptText="Complete postal or shop delivery address" prefRowCount="2" wrapText="true"/>
                     </VBox>
                 </GridPane>
@@ -93,7 +93,7 @@
 
             <!-- 2. Credit Limit & Opening Balance Card -->
             <VBox spacing="12.0" styleClass="card">
-                <Label text="2. Credit Limit &amp; Opening Balance / उधारी मर्यादा व आरंभीची शिल्लक" styleClass="card-title"/>
+                <Label text="2. Credit Limit &amp; Opening Balance" styleClass="card-title"/>
 
                 <GridPane hgap="16.0" vgap="12.0">
                     <columnConstraints>
@@ -104,38 +104,38 @@
                     <!-- Credit Limit -->
                     <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
                         <HBox alignment="CENTER_LEFT" spacing="8.0">
-                            <Label text="Credit Limit (₹) / उधारी मर्यादा:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
+                            <Label text="Credit Limit (₹):" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
                             <Pane HBox.hgrow="ALWAYS"/>
-                            <CheckBox fx:id="chkNoCreditLimit" text="No Limit (मर्यादा नाही)"
-                                      style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                            <CheckBox fx:id="chkNoCreditLimit" text="No Limit"
+                                      style="-fx-font-size: 14px; -fx-text-fill: #475569;"/>
                         </HBox>
-                        <TextField fx:id="txtCreditLimit" promptText="Enter maximum allowable credit (e.g. 50000)" prefHeight="36.0"/>
+                        <TextField fx:id="txtCreditLimit" promptText="Enter maximum allowable credit (e.g. 50000)" prefHeight="40.0"/>
                         <Label text="Leave blank or check 'No Limit' for unlimited credit sales"
-                               style="-fx-font-size: 10px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
+                               style="-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
                     </VBox>
 
                     <!-- Account Status -->
                     <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
-                        <Label text="Account Status / खाते स्थिती: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
-                        <ComboBox fx:id="cmbStatus" prefHeight="36.0" maxWidth="Infinity"/>
+                        <Label text="Account Status: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                        <ComboBox fx:id="cmbStatus" prefHeight="40.0" maxWidth="Infinity"/>
                         <Label text="Inactive accounts cannot make new credit sales"
-                               style="-fx-font-size: 10px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
+                               style="-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
                     </VBox>
 
                     <!-- Opening Balance -->
                     <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="0">
-                        <Label text="Opening Outstanding (₹) / आरंभीची बाकी: *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
-                        <TextField fx:id="txtOpeningBalance" promptText="0.00" prefHeight="36.0"/>
+                        <Label text="Opening Outstanding (₹): *" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                        <TextField fx:id="txtOpeningBalance" promptText="0.00" prefHeight="40.0"/>
                         <Label text="Amount customer owes to dalal at start. Must be non-negative (>= 0.00)."
-                               style="-fx-font-size: 10px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
+                               style="-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
                     </VBox>
 
                     <!-- Opening Balance Date -->
                     <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="1">
-                        <Label text="Opening Balance Date / तारीख:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 12px;"/>
-                        <DatePicker fx:id="dpOpeningBalanceDate" prefHeight="36.0" maxWidth="Infinity"/>
+                        <Label text="Opening Balance Date:" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 15px;"/>
+                        <DatePicker fx:id="dpOpeningBalanceDate" prefHeight="40.0" maxWidth="Infinity"/>
                         <Label text="Effective date of opening outstanding balance"
-                               style="-fx-font-size: 10px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
+                               style="-fx-font-size: 12px; -fx-text-fill: #64748b; -fx-font-style: italic;"/>
                     </VBox>
                 </GridPane>
             </VBox>
@@ -143,9 +143,9 @@
             <!-- Bottom Action Buttons -->
             <HBox spacing="12.0" alignment="CENTER_RIGHT" style="-fx-padding: 8px 0px;">
                 <Button fx:id="btnCancel" text="Cancel" onAction="#handleCancel"
-                        styleClass="btn, btn-secondary" prefHeight="38.0" prefWidth="100.0"/>
-                <Button fx:id="btnSave" text="Save Customer (ग्राहक जतन करा)" onAction="#handleSave"
-                        styleClass="btn, btn-success" prefHeight="38.0" prefWidth="230.0"/>
+                        styleClass="btn, btn-secondary" prefHeight="42.0" prefWidth="120.0"/>
+                <Button fx:id="btnSave" text="Save Customer" onAction="#handleSave"
+                        styleClass="btn, btn-success" prefHeight="42.0" prefWidth="180.0"/>
             </HBox>
 
         </VBox>

@@ -52,11 +52,11 @@ public class FarmerOutstandingPdfService {
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
 
         String subtitle = (searchFilter != null && !searchFilter.isBlank()) ? "Filter: \"" + searchFilter + "\"" : "All Registered Farmers";
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER OUTSTANDING REPORT (शेतकरी देय बाकी अहवाल)", subtitle, "As of Today"));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("FARMER OUTSTANDING REPORT", subtitle, "As of Today"));
 
         float[] widths = {8f, 28f, 16f, 16f, 16f, 16f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("ID", "Farmer Name (शेतकरी)", "Finalized Bills", "Allocated Paid", "Outstanding Payable", "Advance Balance");
+                .addHeaders("ID", "Farmer Name", "Finalized Bills", "Allocated Paid", "Outstanding Payable", "Advance Balance");
 
         if (rows == null || rows.isEmpty()) {
             table.addEmptyNotice("No farmer records found matching the criteria.");
@@ -85,7 +85,7 @@ public class FarmerOutstandingPdfService {
             }
 
             // Summary Totals Row
-            PdfPCell totalLabel = PdfFormattingUtil.createTotalCell("Grand Total (एकूण):", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
+            PdfPCell totalLabel = PdfFormattingUtil.createTotalCell("Grand Total:", PdfFormattingUtil.FONT_TABLE_BOLD, Element.ALIGN_RIGHT, PdfFormattingUtil.COLOR_ROW_ALT);
             totalLabel.setColspan(2);
             table.addCustomRow(
                     totalLabel,

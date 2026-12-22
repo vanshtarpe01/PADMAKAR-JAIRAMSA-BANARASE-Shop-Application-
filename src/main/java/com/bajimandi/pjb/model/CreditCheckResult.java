@@ -72,7 +72,7 @@ public class CreditCheckResult {
     }
 
     public String getFormattedCreditLimit() {
-        return hasLimit ? CurrencyFormatter.format(creditLimit) : "No Limit (मर्यादा नाही)";
+        return hasLimit ? CurrencyFormatter.format(creditLimit) : "No Limit";
     }
 
     public String getFormattedCurrentOutstanding() {

@@ -202,7 +202,13 @@ public class CustomerDaoImpl implements CustomerDao {
             params.add(pattern);
             params.add(pattern);
             params.add(pattern);
-            params.add(query.trim().replaceAll("[^0-9]", ""));
+            String digits = query.trim().replaceAll("[^0-9]", "");
+            if (!digits.isEmpty()) {
+                try {
+                    digits = String.valueOf(Long.parseLong(digits));
+                } catch (NumberFormatException ignored) {}
+            }
+            params.add(digits);
         }
 
         // Status filter

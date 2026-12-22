@@ -2,7 +2,6 @@ package com.bajimandi.pjb.controller;
 
 import com.bajimandi.pjb.model.*;
 import com.bajimandi.pjb.service.BackupService;
-import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -16,7 +15,6 @@ import javafx.stage.DirectoryChooser;
 
 import java.awt.Desktop;
 import java.io.File;
-import java.io.IOException;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -191,24 +189,25 @@ public class BackupController {
                 btnRestore.setStyle("-fx-font-size: 11px; -fx-background-radius: 4; -fx-padding: 3 8; -fx-font-weight: bold; -fx-background-color: #fee2e2; -fx-text-fill: #991b1b;");
 
                 btnVerify.setOnAction(e -> {
-                    BackupHistory item = getTableView().getItems().get(getIndex());
-                    handleVerify(item);
+                    TableRow<BackupHistory> row = getTableRow();
+                    if (row != null && row.getItem() != null) handleVerify(row.getItem());
                 });
 
                 btnRestore.setOnAction(e -> {
-                    BackupHistory item = getTableView().getItems().get(getIndex());
-                    handleRestore(item);
+                    TableRow<BackupHistory> row = getTableRow();
+                    if (row != null && row.getItem() != null) handleRestore(row.getItem());
                 });
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty) {
+                TableRow<BackupHistory> row = getTableRow();
+                BackupHistory hist = (row != null) ? row.getItem() : null;
+                if (empty || hist == null) {
                     setGraphic(null);
                 } else {
-                    BackupHistory row = getTableView().getItems().get(getIndex());
-                    btnRestore.setDisable(row.getStatus() == BackupStatus.FAILED || row.getStatus() == BackupStatus.INVALID);
+                    btnRestore.setDisable(hist.getStatus() == BackupStatus.FAILED || hist.getStatus() == BackupStatus.INVALID);
                     setGraphic(buttonBox);
                 }
             }
@@ -218,40 +217,57 @@ public class BackupController {
     }
 
     /**
-     * Loads settings from database and updates controls and dashboard cards.
+     * Loads settings from database and updates controls and dashboard cards asynchronously.
      */
     public void loadConfigAndMetrics() {
-        try {
-            BackupService service = BackupService.getInstance();
-            BackupConfig config = service.getConfig();
+        Task<Void> task = new Task<>() {
+            private BackupConfig config;
+            private BackupSummary summary;
 
-            chkAutoBackup.setSelected(config.isEnabled());
+            @Override
+            protected Void call() {
+                BackupService service = BackupService.getInstance();
+                config = service.getConfig();
+                summary = service.getSummary();
+                return null;
+            }
 
-            LocalTime time = config.getScheduleTime();
-            cmbScheduleHour.setValue(String.format("%02d", time.getHour()));
-            cmbScheduleMinute.setValue(String.format("%02d", time.getMinute()));
+            @Override
+            protected void succeeded() {
+                if (config != null) {
+                    chkAutoBackup.setSelected(config.isEnabled());
+                    LocalTime time = config.getScheduleTime();
+                    cmbScheduleHour.setValue(String.format("%02d", time.getHour()));
+                    cmbScheduleMinute.setValue(String.format("%02d", time.getMinute()));
+                    txtBackupDirectory.setText(config.getBackupDirectory());
+                    spnRetentionDaily.getValueFactory().setValue(config.getRetentionDaily());
+                    spnRetentionWeekly.getValueFactory().setValue(config.getRetentionWeekly());
+                    spnRetentionMonthly.getValueFactory().setValue(config.getRetentionMonthly());
+                }
+                if (summary != null) {
+                    updateSummaryCards(summary, config);
+                }
+            }
 
-            txtBackupDirectory.setText(config.getBackupDirectory());
-
-            spnRetentionDaily.getValueFactory().setValue(config.getRetentionDaily());
-            spnRetentionWeekly.getValueFactory().setValue(config.getRetentionWeekly());
-            spnRetentionMonthly.getValueFactory().setValue(config.getRetentionMonthly());
-
-            // Summary metrics
-            BackupSummary summary = service.getSummary();
-            updateSummaryCards(summary);
-
-        } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to load backup configuration: " + e.getMessage(), e);
-            showAlert("Error loading backup configuration: " + e.getMessage(), true);
-        }
+            @Override
+            protected void failed() {
+                LOGGER.log(Level.WARNING, "Failed to load backup configuration", getException());
+                showAlert(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(getException(), "loading backup configuration"), true);
+            }
+        };
+        Thread t = new Thread(task, "Bajimandi-LoadBackupConfig");
+        t.setDaemon(true);
+        t.start();
     }
 
-    private void updateSummaryCards(BackupSummary summary) {
+    private void updateSummaryCards(BackupSummary summary, BackupConfig config) {
         if (summary.isEnabled()) {
             lblCardStatus.setText("ACTIVE");
             lblCardStatus.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
-            lblCardStatusSub.setText("Daily at " + cmbScheduleHour.getValue() + ":" + cmbScheduleMinute.getValue());
+            String schedText = (config != null && config.getScheduleTime() != null)
+                    ? String.format("%02d:%02d", config.getScheduleTime().getHour(), config.getScheduleTime().getMinute())
+                    : (cmbScheduleHour.getValue() + ":" + cmbScheduleMinute.getValue());
+            lblCardStatusSub.setText("Daily at " + schedText);
         } else {
             lblCardStatus.setText("PAUSED");
             lblCardStatus.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #64748b;");
@@ -272,23 +288,35 @@ public class BackupController {
      * Asynchronously loads backup history records from database.
      */
     public void loadHistoryAsync() {
-        Task<List<BackupHistory>> task = new Task<>() {
+        Task<Void> task = new Task<>() {
+            private List<BackupHistory> history;
+            private BackupConfig config;
+            private BackupSummary summary;
+
             @Override
-            protected List<BackupHistory> call() {
-                return BackupService.getInstance().getHistory();
+            protected Void call() {
+                BackupService service = BackupService.getInstance();
+                history = service.getHistory();
+                config = service.getConfig();
+                summary = service.getSummary();
+                return null;
+            }
+
+            @Override
+            protected void succeeded() {
+                historyList.setAll(history != null ? history : List.of());
+                lblHistoryCount.setText("Total: " + historyList.size() + " records");
+                if (summary != null) {
+                    updateSummaryCards(summary, config);
+                }
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.log(Level.WARNING, "Failed to load backup history", getException());
+                showAlert(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(getException(), "loading backup history"), true);
             }
         };
-
-        task.setOnSucceeded(e -> {
-            historyList.setAll(task.getValue());
-            lblHistoryCount.setText("Total: " + historyList.size() + " records");
-            BackupSummary summary = BackupService.getInstance().getSummary();
-            updateSummaryCards(summary);
-        });
-
-        task.setOnFailed(e -> {
-            LOGGER.log(Level.WARNING, "Failed to load backup history: " + task.getException().getMessage());
-        });
 
         Thread t = new Thread(task, "Bajimandi-LoadBackupHistory");
         t.setDaemon(true);
@@ -298,6 +326,10 @@ public class BackupController {
     @FXML
     private void onSaveSettings() {
         try {
+            spnRetentionDaily.commitValue();
+            spnRetentionWeekly.commitValue();
+            spnRetentionMonthly.commitValue();
+
             BackupConfig config = new BackupConfig();
             config.setEnabled(chkAutoBackup.isSelected());
 
@@ -305,7 +337,7 @@ public class BackupController {
             int min = Integer.parseInt(cmbScheduleMinute.getValue());
             config.setScheduleTime(LocalTime.of(hour, min));
 
-            String dir = txtBackupDirectory.getText().trim();
+            String dir = txtBackupDirectory.getText() != null ? txtBackupDirectory.getText().trim() : "";
             if (dir.isBlank()) {
                 showAlert("Backup directory cannot be empty.", true);
                 return;
@@ -316,14 +348,30 @@ public class BackupController {
             config.setRetentionWeekly(spnRetentionWeekly.getValue());
             config.setRetentionMonthly(spnRetentionMonthly.getValue());
 
-            BackupService.getInstance().saveConfig(config);
-
-            showAlert("Backup settings saved successfully. Scheduler updated.", false);
-            loadConfigAndMetrics();
-
+            btnSaveSettings.setDisable(true);
+            Task<Void> saveTask = new Task<>() {
+                @Override
+                protected Void call() {
+                    BackupService.getInstance().saveConfig(config);
+                    return null;
+                }
+            };
+            saveTask.setOnSucceeded(e -> {
+                btnSaveSettings.setDisable(false);
+                showAlert("Backup settings saved successfully. Scheduler updated.", false);
+                loadConfigAndMetrics();
+            });
+            saveTask.setOnFailed(e -> {
+                btnSaveSettings.setDisable(false);
+                LOGGER.log(Level.SEVERE, "Failed saving backup settings", saveTask.getException());
+                showAlert(com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(saveTask.getException(), "saving backup settings"), true);
+            });
+            Thread t = new Thread(saveTask, "Bajimandi-SaveBackupConfig");
+            t.setDaemon(true);
+            t.start();
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed to save backup settings: " + e.getMessage(), e);
-            showAlert("Failed to save settings: " + e.getMessage(), true);
+            LOGGER.log(Level.WARNING, "Invalid backup settings input: " + e.getMessage());
+            showAlert("Please check your backup schedule and retention numbers.", true);
         }
     }
 
@@ -376,13 +424,22 @@ public class BackupController {
     @FXML
     private void onOpenBackupFolder() {
         try {
-            String dirPath = txtBackupDirectory.getText().trim();
+            String dirPath = txtBackupDirectory.getText() != null ? txtBackupDirectory.getText().trim() : "";
+            if (dirPath.isBlank()) {
+                showAlert("Backup directory path is empty. Select a folder first.", true);
+                return;
+            }
             File dir = new File(dirPath);
-            if (!dir.exists()) {
-                dir.mkdirs();
+            if (!dir.exists() && !dir.mkdirs()) {
+                showAlert("Could not create backup directory: " + dirPath, true);
+                return;
+            }
+            if (!Desktop.isDesktopSupported()) {
+                showAlert("Opening folders automatically is not supported on this system.\nPath: " + dir.getAbsolutePath(), true);
+                return;
             }
             Desktop.getDesktop().open(dir);
-        } catch (IOException e) {
+        } catch (Exception e) {
             LOGGER.log(Level.WARNING, "Failed to open backup folder: " + e.getMessage(), e);
             showAlert("Could not open folder in Explorer: " + e.getMessage(), true);
         }
@@ -392,7 +449,6 @@ public class BackupController {
     private void onRefresh() {
         loadConfigAndMetrics();
         loadHistoryAsync();
-        showAlert("Refreshed backup metrics and history.", false);
     }
 
     private void handleVerify(BackupHistory item) {
@@ -412,8 +468,8 @@ public class BackupController {
             VerificationResult result = task.getValue();
             if (result.isValid()) {
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                alert.setTitle("Backup Verified (पडताळणी यशस्वी)");
-                alert.setHeaderText("Backup Integrity Check Passed ✅");
+                alert.setTitle("Backup Verified");
+                alert.setHeaderText("Backup Integrity Check Passed");
                 alert.setContentText(
                         "File: " + item.getFilename() + "\n" +
                         "Status: VALID & AUTHENTIC\n" +
@@ -424,8 +480,8 @@ public class BackupController {
                 alert.showAndWait();
             } else {
                 Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Verification Failed (अवैध बॅकअप)");
-                alert.setHeaderText("Integrity Check Failed ❌");
+                alert.setTitle("Verification Failed");
+                alert.setHeaderText("Integrity Check Failed");
                 alert.setContentText("Reason: " + result.getMessage());
                 alert.showAndWait();
             }
@@ -447,8 +503,8 @@ public class BackupController {
         if (item == null) return;
 
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Confirm Database Restore (डेटाबेस पुनर्संचयित करा)");
-        confirm.setHeaderText("⚠️ CRITICAL OVERWRITE WARNING (महत्त्वाची सूचना)");
+        confirm.setTitle("Confirm Database Restore");
+        confirm.setHeaderText("CRITICAL OVERWRITE WARNING");
         confirm.setContentText(
                 "Restoring will overwrite the current live MySQL database with data from this backup.\n\n" +
                 "File: " + item.getFilename() + "\n" +
@@ -481,9 +537,12 @@ public class BackupController {
             setOperationBusy(false, null);
             RestoreResult result = task.getValue();
             if (result.isSuccessful()) {
+                NavigationManager.getInstance().clearCache();
+                NavigationManager.getInstance().refreshHeaderProfile();
+                BackupService.getInstance().initializeScheduler();
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                alert.setTitle("Database Restored Successfully (यशस्वी)");
-                alert.setHeaderText("Database Restoration Complete ✅");
+                alert.setTitle("Database Restored Successfully");
+                alert.setHeaderText("Database Restoration Complete");
                 alert.setContentText(
                         result.getMessage() + "\n\n" +
                         "Restored from: " + result.getRestoredFromFilename() + "\n" +
@@ -494,8 +553,8 @@ public class BackupController {
                 showAlert("Database successfully restored from " + item.getFilename(), false);
             } else {
                 Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Restore Failed (अयशस्वी)");
-                alert.setHeaderText("Database Restoration Failed ❌");
+                alert.setTitle("Restore Failed");
+                alert.setHeaderText("Database Restoration Failed");
                 alert.setContentText(result.getErrorMessage());
                 alert.showAndWait();
                 showAlert("Restore failed: " + result.getErrorMessage(), true);

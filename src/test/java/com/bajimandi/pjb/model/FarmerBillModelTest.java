@@ -93,5 +93,16 @@ class FarmerBillModelTest {
         assertTrue(bill.getFormattedExpenseTotal().contains("500.00"));
         assertTrue(bill.getFormattedNetPayable().contains("34,500.00"));
     }
+
+    @Test
+    @DisplayName("FarmerBill summary bags and weight fallback when line items are unloaded")
+    void testFarmerBillSummaryFallback() {
+        FarmerBill bill = new FarmerBill();
+        bill.setTotalBagsSummary(18);
+        bill.setTotalWeightSummary(new BigDecimal("425.250"));
+
+        assertEquals(18, bill.getTotalBags());
+        assertEquals(new BigDecimal("425.250"), bill.getTotalWeightKg());
+    }
 }
 

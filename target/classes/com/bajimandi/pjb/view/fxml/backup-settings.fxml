@@ -32,8 +32,8 @@
             <Label text="🛡️" style="-fx-font-size: 22px;" />
             <VBox spacing="2" HBox.hgrow="ALWAYS">
                 <HBox alignment="CENTER_LEFT" spacing="8">
-                    <Label text="Database Backup &amp; Restore (डेटाबेस बॅकअप आणि पुनर्संचयित प्रणाली)"
-                           styleClass="demo-banner-title" style="-fx-font-size: 15px; -fx-font-weight: bold;" />
+                    <Label text="Database Backup &amp; Restore"
+                           styleClass="demo-banner-title" style="-fx-font-size: 16px; -fx-font-weight: bold;" />
                     <Label fx:id="lblEncryptionBadge" text="AES-256-GCM Encrypted"
                            style="-fx-background-color: #dcfce7; -fx-text-fill: #166534; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 2 8; -fx-background-radius: 12;" />
                 </HBox>
@@ -115,8 +115,8 @@
               style="-fx-background-color: white; -fx-padding: 16; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8;">
             <HBox alignment="CENTER_LEFT" spacing="8">
                 <Label text="⚙️" style="-fx-font-size: 16px;" />
-                <Label text="Backup Settings (स्वयंचलित बॅकअप सेटिंग्ज)" styleClass="card-title"
-                       style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+                <Label text="Backup Settings" styleClass="card-title"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
             </HBox>
             <Separator />
 
@@ -128,7 +128,7 @@
 
                 <!-- Row 0: Enable Automatic Backup -->
                 <Label text="Automatic Backup:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                <CheckBox fx:id="chkAutoBackup" text="Enable daily background backup (दररोज स्वयंचलित बॅकअप सुरू ठेवा)"
+                <CheckBox fx:id="chkAutoBackup" text="Enable daily background backup"
                           selected="true" GridPane.columnIndex="1" GridPane.rowIndex="0" />
 
                 <!-- Row 1: Daily Backup Schedule Time -->
@@ -169,7 +169,7 @@
             </GridPane>
 
             <HBox spacing="10" alignment="CENTER_RIGHT" style="-fx-padding: 4 0 0 0;">
-                <Button fx:id="btnSaveSettings" text="💾 Save Settings (जतन करा)" onAction="#onSaveSettings"
+                <Button fx:id="btnSaveSettings" text="Save Settings" onAction="#onSaveSettings"
                         style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 16;" />
             </HBox>
         </VBox>
@@ -179,32 +179,32 @@
               style="-fx-background-color: white; -fx-padding: 16; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8;">
             <HBox alignment="CENTER_LEFT" spacing="8">
                 <Label text="🚀" style="-fx-font-size: 16px;" />
-                <Label text="Immediate Actions (त्वरित कृती)" styleClass="card-title"
-                       style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+                <Label text="Immediate Actions" styleClass="card-title"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
             </HBox>
             <Separator />
 
             <VBox spacing="10">
-                <Button fx:id="btnBackupNow" text="🚀 Backup Now (आता बॅकअप घ्या)" onAction="#onBackupNow"
+                <Button fx:id="btnBackupNow" text="Backup Now" onAction="#onBackupNow"
                         maxWidth="Infinity" prefHeight="40"
-                        style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-background-radius: 6;" />
+                        style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; -fx-background-radius: 6;" />
 
                 <HBox spacing="10">
-                    <Button fx:id="btnOpenFolder" text="📂 Open Backup Folder" onAction="#onOpenBackupFolder"
-                            HBox.hgrow="ALWAYS" maxWidth="Infinity" prefHeight="34"
+                    <Button fx:id="btnOpenFolder" text="Open Backup Folder" onAction="#onOpenBackupFolder"
+                            HBox.hgrow="ALWAYS" maxWidth="Infinity" prefHeight="36"
                             style="-fx-background-color: #f1f5f9; -fx-text-fill: #334155; -fx-border-color: #cbd5e1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-font-weight: bold;" />
-                    <Button fx:id="btnRefresh" text="🔄 Refresh History" onAction="#onRefresh"
-                            prefHeight="34"
+                    <Button fx:id="btnRefresh" text="Refresh History" onAction="#onRefresh"
+                            prefHeight="36"
                             style="-fx-background-color: #f1f5f9; -fx-text-fill: #334155; -fx-border-color: #cbd5e1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-font-weight: bold;" />
                 </HBox>
             </VBox>
 
             <!-- Safety Protocol Note -->
             <VBox spacing="4" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 10;">
-                <Label text="🔒 सुरक्षा हमी (Safety Guarantee):" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #334155;" />
-                <Label text="• प्रत्येक बॅकअप AES-256-GCM द्वारे सुरक्षित ठेवला जातो." style="-fx-font-size: 10px; -fx-text-fill: #64748b;" />
-                <Label text="• पुनर्संचयित करण्यापूर्वी विद्यमान डेटाचा सुरक्षा बॅकअप तयार होतो." style="-fx-font-size: 10px; -fx-text-fill: #64748b;" />
-                <Label text="• नवीन सत्यापित बॅकअप असल्याशिवाय जुना बॅकअप डिलीट होत नाही." style="-fx-font-size: 10px; -fx-text-fill: #64748b;" />
+                <Label text="Safety Guarantee:" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #334155;" />
+                <Label text="• Every backup file is protected with AES-256-GCM encryption." style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
+                <Label text="• A verified safety backup is created before any restore operation." style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
+                <Label text="• Old backups are never deleted until a newer backup is verified." style="-fx-font-size: 12px; -fx-text-fill: #475569;" />
             </VBox>
         </VBox>
     </HBox>
@@ -216,23 +216,23 @@
           style="-fx-background-color: white; -fx-padding: 16; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8;">
         <HBox alignment="CENTER_LEFT" spacing="8">
             <Label text="📋" style="-fx-font-size: 16px;" />
-            <Label text="Backup History &amp; Integrity Logs (बॅकअप इतिहास आणि पडताळणी)"
-                   style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
+            <Label text="Backup History &amp; Integrity Logs"
+                   style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e293b;" />
             <Region HBox.hgrow="ALWAYS" />
-            <Label fx:id="lblHistoryCount" text="Total: 0 records" style="-fx-font-size: 12px; -fx-text-fill: #64748b;" />
+            <Label fx:id="lblHistoryCount" text="Total: 0 records" style="-fx-font-size: 13px; -fx-text-fill: #64748b;" />
         </HBox>
 
         <TableView fx:id="tblBackupHistory" prefHeight="320" VBox.vgrow="ALWAYS"
                    style="-fx-background-color: white; -fx-border-color: #e2e8f0; -fx-border-radius: 6;">
             <columns>
                 <TableColumn fx:id="colSrNo" text="#" prefWidth="45" style="-fx-alignment: CENTER;" />
-                <TableColumn fx:id="colCreatedAt" text="Date &amp; Time (दिनांक)" prefWidth="150" />
-                <TableColumn fx:id="colFilename" text="File Name (फाइल नाव)" prefWidth="250" />
-                <TableColumn fx:id="colType" text="Type (प्रकार)" prefWidth="120" style="-fx-alignment: CENTER;" />
-                <TableColumn fx:id="colSize" text="Size (आकार)" prefWidth="95" style="-fx-alignment: CENTER_RIGHT;" />
+                <TableColumn fx:id="colCreatedAt" text="Date &amp; Time" prefWidth="150" />
+                <TableColumn fx:id="colFilename" text="File Name" prefWidth="250" />
+                <TableColumn fx:id="colType" text="Type" prefWidth="120" style="-fx-alignment: CENTER;" />
+                <TableColumn fx:id="colSize" text="Size" prefWidth="95" style="-fx-alignment: CENTER_RIGHT;" />
                 <TableColumn fx:id="colDuration" text="Duration" prefWidth="80" style="-fx-alignment: CENTER;" />
-                <TableColumn fx:id="colStatus" text="Status (स्थिती)" prefWidth="110" style="-fx-alignment: CENTER;" />
-                <TableColumn fx:id="colActions" text="Actions (कृती)" prefWidth="180" style="-fx-alignment: CENTER;" />
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="110" style="-fx-alignment: CENTER;" />
+                <TableColumn fx:id="colActions" text="Actions" prefWidth="180" style="-fx-alignment: CENTER;" />
             </columns>
             <placeholder>
                 <Label text="No backup history found. Click 'Backup Now' to create your first backup."

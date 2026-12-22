@@ -16,25 +16,25 @@
     <!-- Header Section -->
     <HBox alignment="CENTER_LEFT" spacing="16.0">
         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
-            <Label text="📈 Reports &amp; Business Intelligence / अहवाल व व्यापार विश्लेषण"
-                   style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+            <Label text="Reports &amp; Business Summary"
+                   style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
             <Label text="Generate verified financial statements, farmer auction records, internal customer udhari ledgers, and trade summaries."
-                   style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                   style="-fx-font-size: 14px; -fx-text-fill: #64748b;"/>
         </VBox>
     </HBox>
 
     <!-- Category Pill Bar -->
     <HBox spacing="10.0" alignment="CENTER_LEFT"
-          style="-fx-background-color: #ffffff; -fx-padding: 8px 14px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
-        <Label text="Report Category:" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #475569;"/>
-        <ToggleButton fx:id="tglFarmerReports" text="👨‍🌾 Farmer Reports (शेतकरी)" selected="true"
-                      styleClass="pill-button" prefHeight="32.0"/>
-        <ToggleButton fx:id="tglCustomerReports" text="👥 Customer Udhari (ग्राहक उधारी)"
-                      styleClass="pill-button" prefHeight="32.0"/>
-        <ToggleButton fx:id="tglBusinessSummary" text="📊 Business Summary (व्यापार सारांश)"
-                      styleClass="pill-button" prefHeight="32.0"/>
-        <ToggleButton fx:id="tglCommodityReports" text="🌾 Commodity Trade (शेतमाल / जिन्नस)"
-                      styleClass="pill-button" prefHeight="32.0"/>
+          style="-fx-background-color: #ffffff; -fx-padding: 10px 16px; -fx-background-radius: 8px; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-border-width: 1px;">
+        <Label text="Report Category:" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #475569;"/>
+        <ToggleButton fx:id="tglFarmerReports" text="Farmer Reports" selected="true"
+                      styleClass="pill-button" prefHeight="36.0"/>
+        <ToggleButton fx:id="tglCustomerReports" text="Customer Udhari"
+                      styleClass="pill-button" prefHeight="36.0"/>
+        <ToggleButton fx:id="tglBusinessSummary" text="Business Summary"
+                      styleClass="pill-button" prefHeight="36.0"/>
+        <ToggleButton fx:id="tglCommodityReports" text="Commodity Trade"
+                      styleClass="pill-button" prefHeight="36.0"/>
     </HBox>
 
     <!-- Filters & Actions Card -->
@@ -76,14 +76,14 @@
             </HBox>
 
             <!-- Action Buttons -->
-            <Button fx:id="btnGenerateReport" text="📊 Generate (तयार करा)" onAction="#handleGenerateReport"
-                    styleClass="btn, btn-primary" prefHeight="34.0"/>
-            <Button fx:id="btnExportPdf" text="📄 Export PDF" onAction="#handleExportPdf"
-                    styleClass="btn, btn-success" prefHeight="34.0"/>
-            <Button fx:id="btnPrint" text="🖨️ Print" onAction="#handlePrint"
-                    styleClass="btn, btn-secondary" prefHeight="34.0"/>
-            <Button fx:id="btnResetFilters" text="↺ Reset" onAction="#handleResetFilters"
-                    styleClass="btn, btn-secondary" prefHeight="34.0"/>
+            <Button fx:id="btnGenerateReport" text="Generate Report" onAction="#handleGenerateReport"
+                    styleClass="btn, btn-primary" prefHeight="38.0"/>
+            <Button fx:id="btnExportPdf" text="Export PDF" onAction="#handleExportPdf"
+                    styleClass="btn, btn-success" prefHeight="38.0"/>
+            <Button fx:id="btnPrint" text="Print" onAction="#handlePrint"
+                    styleClass="btn, btn-secondary" prefHeight="38.0"/>
+            <Button fx:id="btnResetFilters" text="Reset" onAction="#handleResetFilters"
+                    styleClass="btn, btn-secondary" prefHeight="38.0"/>
         </HBox>
     </VBox>
 
@@ -141,8 +141,8 @@
             <placeholder>
                 <VBox alignment="CENTER" spacing="8.0">
                     <Label text="📊" style="-fx-font-size: 28px;"/>
-                    <Label text="Select report filters and click 'Generate Report (तयार करा)' to load data."
-                           style="-fx-text-fill: #64748b; -fx-font-size: 13px; -fx-font-weight: bold;"/>
+                    <Label text="Select report filters and click 'Generate Report' to load data."
+                           style="-fx-text-fill: #64748b; -fx-font-size: 15px; -fx-font-weight: bold;"/>
                     <Label text="All reports strictly query finalized transactions from the offline Mandi database."
                            style="-fx-text-fill: #94a3b8; -fx-font-size: 11px;"/>
                 </VBox>

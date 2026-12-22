@@ -4,7 +4,6 @@ import com.bajimandi.pjb.model.Customer;
 import com.bajimandi.pjb.model.CustomerSale;
 import com.bajimandi.pjb.service.CustomerSalesService;
 import com.bajimandi.pjb.util.CurrencyFormatter;
-import com.bajimandi.pjb.util.DateTimeUtil;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -55,6 +54,7 @@ public class CustomerSaleListController {
     @FXML private ComboBox<String> cmbSortBy;
     @FXML private Button btnClearFilters;
     @FXML private Button btnRefresh;
+    @FXML private Button btnRecordPayment;
     @FXML private Button btnNewSale;
 
     // --- Table & Columns ---
@@ -87,13 +87,18 @@ public class CustomerSaleListController {
         loadSalesAsync();
     }
 
+    private final java.util.concurrent.atomic.AtomicLong salesLoadSeq = new java.util.concurrent.atomic.AtomicLong(0);
+    private Long pendingCustomerId;
+    private boolean isResettingFilters = false;
+    private javafx.animation.PauseTransition searchDebounce;
+
     private void setupFilters() {
         // Status Filter
         cmbStatusFilter.setItems(FXCollections.observableArrayList(
                 "All Statuses", "Draft Only", "Finalized Only", "Cancelled Only"
         ));
         cmbStatusFilter.setValue("All Statuses");
-        cmbStatusFilter.setOnAction(e -> loadSalesAsync());
+        cmbStatusFilter.setOnAction(e -> { if (!isResettingFilters) loadSalesAsync(); });
 
         // Sort By Filter
         cmbSortBy.setItems(FXCollections.observableArrayList(
@@ -102,20 +107,36 @@ public class CustomerSaleListController {
                 "Invoice Number"
         ));
         cmbSortBy.setValue("Newest Date First");
-        cmbSortBy.setOnAction(e -> loadSalesAsync());
+        cmbSortBy.setOnAction(e -> { if (!isResettingFilters) loadSalesAsync(); });
 
         // Customer selection triggers refresh
-        cmbCustomerFilter.setOnAction(e -> loadSalesAsync());
+        cmbCustomerFilter.setOnAction(e -> { if (!isResettingFilters) loadSalesAsync(); });
 
         // Date pickers trigger refresh
-        dpFromDate.setOnAction(e -> loadSalesAsync());
-        dpToDate.setOnAction(e -> loadSalesAsync());
+        dpFromDate.setOnAction(e -> { if (!isResettingFilters) loadSalesAsync(); });
+        dpToDate.setOnAction(e -> { if (!isResettingFilters) loadSalesAsync(); });
 
-        // Search trigger
-        txtSearch.setOnAction(e -> loadSalesAsync());
+        // Debounced Search trigger
+        searchDebounce = new javafx.animation.PauseTransition(javafx.util.Duration.millis(260));
+        searchDebounce.setOnFinished(e -> loadSalesAsync());
+        txtSearch.textProperty().addListener((obs, o, n) -> {
+            if (!isResettingFilters) searchDebounce.playFromStart();
+        });
+        txtSearch.setOnAction(e -> {
+            searchDebounce.stop();
+            loadSalesAsync();
+        });
+    }
+
+    public void refreshOnShow() {
+        loadCustomersFilterAsync();
+        loadSalesAsync();
     }
 
     private void loadCustomersFilterAsync() {
+        Customer prev = cmbCustomerFilter != null ? cmbCustomerFilter.getValue() : null;
+        Long desiredId = pendingCustomerId != null ? pendingCustomerId : (prev != null ? prev.getId() : null);
+
         cmbCustomerFilter.setConverter(new StringConverter<>() {
             @Override
             public String toString(Customer c) {
@@ -138,23 +159,44 @@ public class CustomerSaleListController {
 
             @Override
             protected void succeeded() {
-                ObservableList<Customer> list = FXCollections.observableArrayList();
-                list.add(null); // Represents "All Customers"
-                list.addAll(getValue());
-                cmbCustomerFilter.setItems(list);
-                cmbCustomerFilter.setValue(null);
+                isResettingFilters = true;
+                try {
+                    ObservableList<Customer> list = FXCollections.observableArrayList();
+                    list.add(null); // Represents "All Customers"
+                    list.addAll(getValue());
+                    cmbCustomerFilter.setItems(list);
+                    Customer match = null;
+                    if (desiredId != null) {
+                        match = list.stream().filter(c -> c != null && desiredId.equals(c.getId())).findFirst().orElse(null);
+                        pendingCustomerId = null;
+                    }
+                    cmbCustomerFilter.setValue(match);
+                } finally {
+                    isResettingFilters = false;
+                }
+                if (desiredId != null) {
+                    loadSalesAsync();
+                }
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.log(Level.WARNING, "Failed loading customer filter", getException());
             }
         };
-        new Thread(task).start();
+        Thread t = new Thread(task, "sales-customer-filter");
+        t.setDaemon(true);
+        t.start();
     }
 
     public void filterByCustomer(Long customerId) {
         if (customerId == null) return;
-        if (cmbCustomerFilter.getItems() != null) {
+        this.pendingCustomerId = customerId;
+        if (cmbCustomerFilter.getItems() != null && !cmbCustomerFilter.getItems().isEmpty()) {
             for (Customer c : cmbCustomerFilter.getItems()) {
                 if (c != null && customerId.equals(c.getId())) {
+                    this.pendingCustomerId = null;
                     cmbCustomerFilter.setValue(c);
-                    loadSalesAsync();
                     return;
                 }
             }
@@ -251,15 +293,17 @@ public class CustomerSaleListController {
         // Actions column
         colActions.setCellFactory(col -> new TableCell<>() {
             private final Button btnView = new Button("View");
+            private final Button btnPay = new Button("Pay");
             private final Button btnEdit = new Button("Edit");
             private final Button btnCancel = new Button("Cancel");
             private final Button btnDelete = new Button("Delete");
-            private final HBox box = new HBox(6.0, btnView, btnEdit, btnCancel, btnDelete);
+            private final HBox box = new HBox(6.0, btnView, btnPay, btnEdit, btnCancel, btnDelete);
 
             {
                 box.setAlignment(Pos.CENTER);
 
                 btnView.setStyle("-fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-color: #f1f5f9; -fx-text-fill: #334155; -fx-border-color: #cbd5e1; -fx-border-radius: 4px; -fx-cursor: hand;");
+                btnPay.setStyle("-fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-color: #dcfce7; -fx-text-fill: #15803d; -fx-border-color: #86efac; -fx-border-radius: 4px; -fx-font-weight: bold; -fx-cursor: hand;");
                 btnEdit.setStyle("-fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-color: #eff6ff; -fx-text-fill: #1d4ed8; -fx-border-color: #bfdbfe; -fx-border-radius: 4px; -fx-cursor: hand;");
                 btnCancel.setStyle("-fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-color: #fff1f2; -fx-text-fill: #be123c; -fx-border-color: #fecdd3; -fx-border-radius: 4px; -fx-cursor: hand;");
                 btnDelete.setStyle("-fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-color: #fef2f2; -fx-text-fill: #991b1b; -fx-border-color: #fecaca; -fx-border-radius: 4px; -fx-cursor: hand;");
@@ -267,6 +311,11 @@ public class CustomerSaleListController {
                 btnView.setOnAction(e -> {
                     CustomerSale sale = getTableRow().getItem();
                     if (sale != null) openDetailsDialog(sale.getSaleId());
+                });
+
+                btnPay.setOnAction(e -> {
+                    CustomerSale sale = getTableRow().getItem();
+                    if (sale != null) openPaymentDialog(sale.getCustomerId());
                 });
 
                 btnEdit.setOnAction(e -> {
@@ -294,6 +343,10 @@ public class CustomerSaleListController {
                     CustomerSale sale = getTableRow().getItem();
                     boolean isDraft = sale.isDraft();
                     boolean isFinalized = sale.isFinalized();
+                    boolean canPay = isFinalized && !sale.isFullyPaid();
+
+                    btnPay.setVisible(canPay);
+                    btnPay.setManaged(canPay);
 
                     btnEdit.setVisible(isDraft);
                     btnEdit.setManaged(isDraft);
@@ -339,6 +392,7 @@ public class CustomerSaleListController {
         else if ("Lowest Net Total".equalsIgnoreCase(sortOption)) sortBy = "TOTAL_ASC";
         else if ("Invoice Number".equalsIgnoreCase(sortOption)) sortBy = "INVOICE_ASC";
 
+        final long seq = salesLoadSeq.incrementAndGet();
         final String finalStatusFilter = statusFilter;
         final String finalSortBy = sortBy;
 
@@ -350,6 +404,7 @@ public class CustomerSaleListController {
 
             @Override
             protected void succeeded() {
+                if (salesLoadSeq.get() != seq) return;
                 if (boxLoading != null) {
                     boxLoading.setVisible(false);
                     boxLoading.setManaged(false);
@@ -359,11 +414,12 @@ public class CustomerSaleListController {
                 if (lblRecordCount != null) {
                     lblRecordCount.setText(String.format("Showing %d invoices", results.size()));
                 }
-                updateKpis(results);
+                updateKpis(results, seq);
             }
 
             @Override
             protected void failed() {
+                if (salesLoadSeq.get() != seq) return;
                 if (boxLoading != null) {
                     boxLoading.setVisible(false);
                     boxLoading.setManaged(false);
@@ -372,10 +428,12 @@ public class CustomerSaleListController {
             }
         };
 
-        new Thread(task).start();
+        Thread t = new Thread(task, "search-customer-sales");
+        t.setDaemon(true);
+        t.start();
     }
 
-    private void updateKpis(List<CustomerSale> currentFilteredSales) {
+    private void updateKpis(List<CustomerSale> currentFilteredSales, long seq) {
         Task<Void> statsTask = new Task<>() {
             private BigDecimal todaySales = BigDecimal.ZERO;
             private int todayCount = 0;
@@ -404,6 +462,7 @@ public class CustomerSaleListController {
 
             @Override
             protected void succeeded() {
+                if (salesLoadSeq.get() != seq) return;
                 if (lblStatTodaySales != null) lblStatTodaySales.setText(CurrencyFormatter.format(todaySales));
                 if (lblStatTodayCount != null) lblStatTodayCount.setText(todayCount + " finalized invoices");
                 if (lblStatPeriodSales != null) lblStatPeriodSales.setText(CurrencyFormatter.format(periodSales));
@@ -413,17 +472,20 @@ public class CustomerSaleListController {
             }
         };
 
-        new Thread(statsTask).start();
+        Thread t = new Thread(statsTask, "sales-kpi-stats");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML
     private void handleRefresh() {
-        loadSalesAsync();
+        refreshOnShow();
     }
 
     @FXML
     private void handleClearSearch() {
         if (txtSearch != null) {
+            if (searchDebounce != null) searchDebounce.stop();
             txtSearch.clear();
             loadSalesAsync();
         }
@@ -431,19 +493,30 @@ public class CustomerSaleListController {
 
     @FXML
     private void handleClearDates() {
-        if (dpFromDate != null) dpFromDate.setValue(null);
-        if (dpToDate != null) dpToDate.setValue(null);
+        isResettingFilters = true;
+        try {
+            if (dpFromDate != null) dpFromDate.setValue(null);
+            if (dpToDate != null) dpToDate.setValue(null);
+        } finally {
+            isResettingFilters = false;
+        }
         loadSalesAsync();
     }
 
     @FXML
     private void handleClearFilters() {
-        if (txtSearch != null) txtSearch.clear();
-        if (cmbCustomerFilter != null) cmbCustomerFilter.setValue(null);
-        if (cmbStatusFilter != null) cmbStatusFilter.setValue("All Statuses");
-        if (dpFromDate != null) dpFromDate.setValue(null);
-        if (dpToDate != null) dpToDate.setValue(null);
-        if (cmbSortBy != null) cmbSortBy.setValue("Newest Date First");
+        isResettingFilters = true;
+        try {
+            if (searchDebounce != null) searchDebounce.stop();
+            if (txtSearch != null) txtSearch.clear();
+            if (cmbCustomerFilter != null) cmbCustomerFilter.setValue(null);
+            if (cmbStatusFilter != null) cmbStatusFilter.setValue("All Statuses");
+            if (dpFromDate != null) dpFromDate.setValue(null);
+            if (dpToDate != null) dpToDate.setValue(null);
+            if (cmbSortBy != null) cmbSortBy.setValue("Newest Date First");
+        } finally {
+            isResettingFilters = false;
+        }
         loadSalesAsync();
     }
 
@@ -452,25 +525,68 @@ public class CustomerSaleListController {
         openFormDialog(null);
     }
 
+    @FXML
+    private void handleRecordPayment() {
+        Customer selected = cmbCustomerFilter != null ? cmbCustomerFilter.getValue() : null;
+        openPaymentDialog(selected != null ? selected.getId() : null);
+    }
+
+    private void openPaymentDialog(Long customerId) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/bajimandi/pjb/view/fxml/customer-payment-form-dialog.fxml"));
+            Parent root = loader.load();
+
+            CustomerPaymentController controller = loader.getController();
+            if (customerId != null) {
+                controller.preselectCustomerById(customerId);
+            }
+            controller.setOnSaveSuccess(saved -> loadSalesAsync());
+
+            Stage stage = new Stage();
+            stage.setTitle("Record Customer Payment (Internal)");
+            stage.initModality(Modality.APPLICATION_MODAL);
+            StageManager.getInstance().configureModalStage(stage, root, 960, 710, 760, 560);
+            stage.showAndWait();
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Failed opening customer payment dialog", e);
+            showAlert(Alert.AlertType.ERROR, "Dialog Error", "Unable to open payment dialog: " + e.getMessage());
+        }
+    }
+
     private void openFormDialog(CustomerSale saleToEdit) {
+        if (saleToEdit != null && saleToEdit.getSaleId() != null) {
+            Task<CustomerSale> fetchTask = new Task<>() {
+                @Override
+                protected CustomerSale call() {
+                    return salesService.getSaleById(saleToEdit.getSaleId()).orElse(saleToEdit);
+                }
+            };
+            fetchTask.setOnSucceeded(ev -> launchSaleDialogModal(fetchTask.getValue()));
+            fetchTask.setOnFailed(ev -> showAlert(Alert.AlertType.ERROR, "Load Error",
+                    com.bajimandi.pjb.util.ErrorMessageHelper.toFriendlyMessage(fetchTask.getException(), "loading invoice details")));
+            Thread t = new Thread(fetchTask, "open-sale-dialog");
+            t.setDaemon(true);
+            t.start();
+        } else {
+            launchSaleDialogModal(null);
+        }
+    }
+
+    private void launchSaleDialogModal(CustomerSale fullSale) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/bajimandi/pjb/view/fxml/customer-sale-form-dialog.fxml"));
             Parent root = loader.load();
 
             CustomerSaleController controller = loader.getController();
-            if (saleToEdit != null) {
-                // Fetch complete sale with items
-                salesService.getSaleById(saleToEdit.getSaleId()).ifPresent(controller::setSaleToEdit);
+            if (fullSale != null) {
+                controller.setSaleToEdit(fullSale);
             }
             controller.setOnSaveSuccess(saved -> loadSalesAsync());
 
             Stage stage = new Stage();
             stage.initModality(Modality.APPLICATION_MODAL);
-            stage.setTitle(saleToEdit == null ? "New Customer Sale / नवीन ग्राहक विक्री" : "Edit Customer Sale - " + saleToEdit.getInvoiceNo());
-            stage.setScene(new Scene(root));
-            stage.setResizable(true);
-            stage.setMinWidth(780);
-            stage.setMinHeight(640);
+            stage.setTitle(fullSale == null ? "New Customer Sale" : "Edit Customer Sale - " + fullSale.getInvoiceNo());
+            StageManager.getInstance().configureModalStage(stage, root, 1000, 690, 780, 580);
             stage.showAndWait();
 
         } catch (IOException e) {
@@ -491,10 +607,7 @@ public class CustomerSaleListController {
             Stage stage = new Stage();
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setTitle("Customer Sales Invoice Details");
-            stage.setScene(new Scene(root));
-            stage.setResizable(true);
-            stage.setMinWidth(750);
-            stage.setMinHeight(580);
+            StageManager.getInstance().configureModalStage(stage, root, 920, 660, 750, 560);
             stage.showAndWait();
 
         } catch (IOException e) {

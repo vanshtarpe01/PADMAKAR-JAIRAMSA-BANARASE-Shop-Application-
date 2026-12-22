@@ -151,6 +151,10 @@ public class FarmerPaymentDAOImpl implements FarmerPaymentDAO {
             sql.append("ORDER BY p.payment_date ASC, p.payment_id ASC ");
         } else if ("AMOUNT_DESC".equalsIgnoreCase(sortBy)) {
             sql.append("ORDER BY p.amount DESC, p.payment_date DESC ");
+        } else if ("AMOUNT_ASC".equalsIgnoreCase(sortBy)) {
+            sql.append("ORDER BY p.amount ASC, p.payment_date DESC ");
+        } else if ("PAYMENT_NO_ASC".equalsIgnoreCase(sortBy)) {
+            sql.append("ORDER BY p.payment_id ASC ");
         } else if ("PAYMENT_NO_DESC".equalsIgnoreCase(sortBy)) {
             sql.append("ORDER BY p.payment_id DESC ");
         } else {
@@ -268,6 +272,13 @@ public class FarmerPaymentDAOImpl implements FarmerPaymentDAO {
         if (created != null) {
             p.setCreatedAt(created.toLocalDateTime());
         }
+
+        try {
+            BigDecimal totalAlloc = rs.getBigDecimal("total_allocated");
+            if (totalAlloc != null) {
+                p.setTotalAllocatedSummary(totalAlloc);
+            }
+        } catch (SQLException ignored) {}
 
         return p;
     }

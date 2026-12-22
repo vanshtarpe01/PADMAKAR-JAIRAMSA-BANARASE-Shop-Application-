@@ -1,6 +1,7 @@
 package com.bajimandi.pjb.service;
 
 import com.bajimandi.pjb.model.CustomerSaleItem;
+import com.bajimandi.pjb.model.RateUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -88,6 +89,16 @@ class CustomerSaleCalculationServiceTest {
 
         // Null limit = unlimited -> Never exceeded
         assertFalse(calcService.isCreditLimitExceeded(null, new BigDecimal("1000000.00")));
+    }
+
+    @Test
+    @DisplayName("Should support Per Bag / Crate and Per 1 KG line totals")
+    void testPerBagAndPerKgCalculations() {
+        BigDecimal perCrate = calcService.calculateLineTotal(10, BigDecimal.ZERO, new BigDecimal("150.00"), RateUnit.PER_BAG);
+        assertEquals(0, new BigDecimal("1500.00").compareTo(perCrate));
+
+        BigDecimal perKg = calcService.calculateLineTotal(10, new BigDecimal("200.000"), new BigDecimal("15.00"), RateUnit.PER_KG);
+        assertEquals(0, new BigDecimal("3000.00").compareTo(perKg));
     }
 }
 

@@ -93,12 +93,12 @@ public class DatabaseConnectionTest {
             System.out.println("\nActionable Troubleshooting Steps:");
             System.out.println("1. Verify the MySQL Windows service is running (e.g. Services -> MySQL80).");
             System.out.println("2. Confirm MySQL port is 3306 and matches application.properties.");
-            System.out.println("3. Ensure the dedicated user 'bajimandi_user' exists (run database/01_create_database.sql).");
+            System.out.println("3. Ensure the dedicated user 'bajimandi_user' exists (run src/main/resources/database/01_create_database.sql).");
         } else if (!missing.isEmpty()) {
             System.out.println("\nActionable Troubleshooting Steps:");
             System.out.println("1. Re-run this utility with '--init' to auto-create missing tables:");
             System.out.println("   java -cp <jar-path> com.bajimandi.pjb.util.DatabaseConnectionTest --init");
-            System.out.println("2. Or manually execute database/02_create_tables.sql in MySQL Workbench.");
+            System.out.println("2. Or manually execute src/main/resources/database/02_create_tables.sql in MySQL Workbench.");
         } else {
             System.out.println("\nSTATUS: Local MySQL database is fully initialized and operational.");
         }

@@ -3,6 +3,7 @@ package com.bajimandi.pjb.validation;
 import com.bajimandi.pjb.model.BillExpense;
 import com.bajimandi.pjb.model.BillItem;
 import com.bajimandi.pjb.model.FarmerBill;
+import com.bajimandi.pjb.model.RateUnit;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -76,6 +77,31 @@ public final class BillValidator {
             }
         }
 
+        // Prevent negative net payable (DB constraint chk_bills_net_payable >= 0)
+        BigDecimal grossTotal = BigDecimal.ZERO;
+        if (bill.getItems() != null) {
+            for (BillItem item : bill.getItems()) {
+                if (item != null) {
+                    item.calculateLineTotal();
+                    if (item.getLineTotal() != null) {
+                        grossTotal = grossTotal.add(item.getLineTotal());
+                    }
+                }
+            }
+        }
+        BigDecimal expenseTotal = bill.getCommissionAmount() != null ? bill.getCommissionAmount() : BigDecimal.ZERO;
+        if (bill.getExpenses() != null) {
+            for (BillExpense exp : bill.getExpenses()) {
+                if (exp != null && exp.getAmount() != null) {
+                    expenseTotal = expenseTotal.add(exp.getAmount());
+                }
+            }
+        }
+        if (expenseTotal.compareTo(grossTotal) > 0) {
+            errors.add(String.format("Total expenses & deductions (₹ %.2f) exceed gross produce total (₹ %.2f). Net payable cannot be negative.",
+                    expenseTotal.doubleValue(), grossTotal.doubleValue()));
+        }
+
         return errors.isEmpty() ? ValidationResult.success() : ValidationResult.failure(errors);
     }
 
@@ -106,8 +132,17 @@ public final class BillValidator {
                     if (item.getCommodityId() == null || item.getCommodityId() <= 0) {
                         errors.add("Row " + row + ": Please select a valid commodity.");
                     }
-                    if (item.getNetWeightKg() == null || item.getNetWeightKg().compareTo(BigDecimal.ZERO) <= 0) {
-                        errors.add("Row " + row + ": Net weight must be greater than 0 KG.");
+                    if (item.getRateUnitEnum() == RateUnit.PER_BAG) {
+                        if (item.getBagCount() <= 0) {
+                            errors.add("Row " + row + ": Bags / Crates count must be greater than 0 for Per Bag/Crate pricing.");
+                        }
+                        if (item.getNetWeightKg() != null && item.getNetWeightKg().compareTo(BigDecimal.ZERO) < 0) {
+                            errors.add("Row " + row + ": Net weight cannot be negative.");
+                        }
+                    } else {
+                        if (item.getNetWeightKg() == null || item.getNetWeightKg().compareTo(BigDecimal.ZERO) <= 0) {
+                            errors.add("Row " + row + ": Net weight must be greater than 0 KG.");
+                        }
                     }
                     if (item.getRatePer10kg() == null || item.getRatePer10kg().compareTo(BigDecimal.ZERO) <= 0) {
                         errors.add("Row " + row + ": Auction rate must be greater than 0.");
@@ -136,33 +171,6 @@ public final class BillValidator {
                 }
                 row++;
             }
-        }
-
-        // Total expenses cannot exceed gross total
-        BigDecimal grossTotal = BigDecimal.ZERO;
-        if (bill.getItems() != null) {
-            for (BillItem item : bill.getItems()) {
-                if (item != null) {
-                    item.calculateLineTotal();
-                    if (item.getLineTotal() != null) {
-                        grossTotal = grossTotal.add(item.getLineTotal());
-                    }
-                }
-            }
-        }
-
-        BigDecimal expenseTotal = BigDecimal.ZERO;
-        if (bill.getExpenses() != null) {
-            for (BillExpense exp : bill.getExpenses()) {
-                if (exp != null && exp.getAmount() != null) {
-                    expenseTotal = expenseTotal.add(exp.getAmount());
-                }
-            }
-        }
-
-        if (expenseTotal.compareTo(grossTotal) > 0) {
-            errors.add(String.format("Total expenses (₹ %.2f) exceed gross produce total (₹ %.2f). Net payable cannot be negative.",
-                    expenseTotal.doubleValue(), grossTotal.doubleValue()));
         }
 
         return errors.isEmpty() ? ValidationResult.success() : ValidationResult.failure(errors);

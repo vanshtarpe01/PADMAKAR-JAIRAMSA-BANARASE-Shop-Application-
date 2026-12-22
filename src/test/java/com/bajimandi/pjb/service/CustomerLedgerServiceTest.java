@@ -181,6 +181,97 @@ class CustomerLedgerServiceTest {
     }
 
     @Test
+    @DisplayName("Opening balance with null openingBalanceDate sorts first and accumulates prior sales")
+    void testOpeningBalanceWithNullDateSortsFirstAndAccumulatesRunningBalance() {
+        Customer noObDateCustomer = new Customer();
+        noObDateCustomer.setCustomerId(102L);
+        noObDateCustomer.setCustomerCode("CUST-102");
+        noObDateCustomer.setName("Patel Kirana");
+        noObDateCustomer.setActive(true);
+        noObDateCustomer.setOpeningBalance(new BigDecimal("10000.00"));
+        noObDateCustomer.setOpeningBalanceDate(null);
+
+        CustomerDao customDao = new StubCustomerDao() {
+            @Override
+            public Optional<Customer> findById(Long id) {
+                return id == 102L ? Optional.of(noObDateCustomer) : Optional.empty();
+            }
+        };
+
+        Connection mockConn = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, args) -> {
+                    if ("prepareStatement".equals(method.getName())) {
+                        String sql = (String) args[0];
+                        return (PreparedStatement) Proxy.newProxyInstance(
+                                PreparedStatement.class.getClassLoader(),
+                                new Class<?>[]{PreparedStatement.class},
+                                (pProxy, pMethod, pArgs) -> {
+                                    if ("executeQuery".equals(pMethod.getName())) {
+                                        return (ResultSet) Proxy.newProxyInstance(
+                                                ResultSet.class.getClassLoader(),
+                                                new Class<?>[]{ResultSet.class},
+                                                new InvocationHandler() {
+                                                    private int cursor = 0;
+
+                                                    @Override
+                                                    public Object invoke(Object rProxy, Method rMethod, Object[] rArgs) {
+                                                        String name = rMethod.getName();
+                                                        if ("next".equals(name)) {
+                                                            cursor++;
+                                                            if (sql.contains("COALESCE(SUM") && !sql.contains("GROUP BY")) {
+                                                                return cursor == 1;
+                                                            }
+                                                            if (sql.contains("FROM customer_sales") && !sql.contains("COALESCE")) {
+                                                                return cursor == 1;
+                                                            }
+                                                            return false;
+                                                        }
+                                                        if ("getBigDecimal".equals(name)) {
+                                                            return sql.contains("FROM customer_sales") && !sql.contains("COALESCE")
+                                                                    ? new BigDecimal("2500.00")
+                                                                    : BigDecimal.ZERO;
+                                                        }
+                                                        if ("getLong".equals(name)) return 55L;
+                                                        if ("getString".equals(name)) {
+                                                            if (rArgs != null && "invoice_no".equals(rArgs[0])) return "SINV-055";
+                                                            return "Old credit sale";
+                                                        }
+                                                        if ("getDate".equals(name)) {
+                                                            return java.sql.Date.valueOf(LocalDate.now().minusDays(5));
+                                                        }
+                                                        if ("getTimestamp".equals(name)) {
+                                                            return Timestamp.valueOf(LocalDateTime.now().minusDays(5));
+                                                        }
+                                                        return null;
+                                                    }
+                                                }
+                                        );
+                                    }
+                                    return null;
+                                }
+                        );
+                    }
+                    if ("close".equals(method.getName()) || "isClosed".equals(method.getName())) {
+                        return false;
+                    }
+                    return null;
+                }
+        );
+
+        CustomerLedgerService service = new CustomerLedgerService(customDao, () -> mockConn);
+        CustomerLedgerStatement stmt = service.generateStatement(102L, null, null, "ALL");
+
+        assertEquals(2, stmt.getEntries().size());
+        assertTrue(stmt.getEntries().get(0).isOpeningBalance(), "Opening balance must appear first even when date is null");
+        assertEquals(new BigDecimal("10000.00"), stmt.getEntries().get(0).getRunningBalance());
+        assertTrue(stmt.getEntries().get(1).isSale());
+        assertEquals(new BigDecimal("12500.00"), stmt.getEntries().get(1).getRunningBalance());
+        assertEquals(new BigDecimal("12500.00"), stmt.getClosingOutstandingUdhari());
+    }
+
+    @Test
     @DisplayName("Transaction type filtering filters list correctly")
     void testTransactionTypeFiltering() {
         List<CustomerLedgerEntry> all = new ArrayList<>();

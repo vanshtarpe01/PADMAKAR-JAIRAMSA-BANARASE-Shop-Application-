@@ -3,6 +3,8 @@ package com.bajimandi.pjb.service;
 import com.bajimandi.pjb.model.BillExpense;
 import com.bajimandi.pjb.model.BillItem;
 import com.bajimandi.pjb.model.FarmerBill;
+import com.bajimandi.pjb.model.RateUnit;
+import com.bajimandi.pjb.util.FinancialCalculator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -33,14 +35,14 @@ public class BillCalculationService {
      * @return Line total scaled to 2 decimal places with HALF_UP rounding.
      */
     public BigDecimal calculateLineTotal(BigDecimal netWeightKg, BigDecimal ratePer10Kg) {
-        if (netWeightKg == null || ratePer10Kg == null ||
-                netWeightKg.compareTo(BigDecimal.ZERO) <= 0 || ratePer10Kg.compareTo(BigDecimal.ZERO) <= 0) {
+        return calculateLineTotal(0, netWeightKg, ratePer10Kg, RateUnit.PER_10_KG);
+    }
+
+    public BigDecimal calculateLineTotal(int bagCount, BigDecimal netWeightKg, BigDecimal rate, RateUnit rateUnit) {
+        if (rate == null || rate.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO.setScale(CURRENCY_SCALE, ROUNDING_MODE);
         }
-
-        // Divide weight by 10 with intermediate 6-digit precision, then multiply by rate
-        BigDecimal unitsOf10Kg = netWeightKg.divide(TEN, 6, ROUNDING_MODE);
-        return unitsOf10Kg.multiply(ratePer10Kg).setScale(CURRENCY_SCALE, ROUNDING_MODE);
+        return FinancialCalculator.calculateProduceLineTotal(bagCount, netWeightKg, rate, rateUnit);
     }
 
     /**
@@ -59,7 +61,8 @@ public class BillCalculationService {
             if (item != null) {
                 BigDecimal lineTotal = item.getLineTotal();
                 if (lineTotal == null) {
-                    lineTotal = calculateLineTotal(item.getNetWeightKg(), item.getRatePer10kg());
+                    lineTotal = calculateLineTotal(item.getBagCount(), item.getNetWeightKg(),
+                            item.getRatePer10kg(), item.getRateUnitEnum());
                     item.setLineTotal(lineTotal);
                 }
                 gross = gross.add(lineTotal);
@@ -147,7 +150,12 @@ public class BillCalculationService {
         if (bill.getItems() != null) {
             for (BillItem item : bill.getItems()) {
                 if (item != null) {
-                    BigDecimal lineTotal = calculateLineTotal(item.getNetWeightKg(), item.getRatePer10kg());
+                    BigDecimal lineTotal = calculateLineTotal(
+                            item.getBagCount(),
+                            item.getNetWeightKg(),
+                            item.getRatePer10kg(),
+                            item.getRateUnitEnum()
+                    );
                     item.setLineTotal(lineTotal);
                 }
             }

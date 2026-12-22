@@ -8,10 +8,7 @@ import com.bajimandi.pjb.validation.PaymentValidator;
 import com.bajimandi.pjb.validation.ValidationResult;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.*;
@@ -240,12 +237,7 @@ public class FarmerPaymentService {
 
     public List<FarmerPayment> searchPayments(String query, Long farmerId, String paymentMode,
                                              LocalDate fromDate, LocalDate toDate, String sortBy) {
-        List<FarmerPayment> payments = paymentDAO.search(query, farmerId, paymentMode, fromDate, toDate, sortBy);
-        for (FarmerPayment p : payments) {
-            List<PaymentAllocation> allocations = allocationDAO.findByPaymentId(p.getPaymentId());
-            p.setAllocations(allocations);
-        }
-        return payments;
+        return paymentDAO.search(query, farmerId, paymentMode, fromDate, toDate, sortBy);
     }
 
     public List<EligibleBillItem> getEligibleBillsForFarmer(Long farmerId) {

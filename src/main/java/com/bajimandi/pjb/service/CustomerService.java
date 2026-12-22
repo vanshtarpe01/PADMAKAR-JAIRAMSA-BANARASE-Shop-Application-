@@ -4,7 +4,6 @@ import com.bajimandi.pjb.dao.AuditLogDAO;
 import com.bajimandi.pjb.dao.AuditLogDAOImpl;
 import com.bajimandi.pjb.dao.CustomerDao;
 import com.bajimandi.pjb.dao.CustomerDaoImpl;
-import com.bajimandi.pjb.model.AuditLog;
 import com.bajimandi.pjb.model.Customer;
 import com.bajimandi.pjb.model.CustomerActivityItem;
 import com.bajimandi.pjb.model.CustomerFinancialSummary;
@@ -16,7 +15,6 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**

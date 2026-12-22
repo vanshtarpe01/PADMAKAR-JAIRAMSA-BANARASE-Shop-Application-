@@ -13,7 +13,7 @@ VALUES (
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
 )
-ON DUPLICATE KEY UPDATE `password_hash` = VALUES(`password_hash`);
+ON DUPLICATE KEY UPDATE `username` = `app_users`.`username`;
 
 -- 2. Initial Shop Settings
 INSERT INTO `shop_settings` (
@@ -28,9 +28,7 @@ INSERT INTO `shop_settings` (
     'PJB-',
     'en'
 )
-ON DUPLICATE KEY UPDATE
-    `shop_name` = VALUES(`shop_name`),
-    `owner_name` = VALUES(`owner_name`);
+ON DUPLICATE KEY UPDATE `setting_id` = `shop_settings`.`setting_id`;
 
 -- 3. Common Mandi Expense Categories
 INSERT INTO `expense_categories` (`category_name`, `marathi_name`, `status`)
@@ -41,7 +39,7 @@ VALUES
     ('Vehicle Slip', 'गाडी पावती', 'ACTIVE'),
     ('Adhat Charges', 'आडत / दलाली', 'ACTIVE'),
     ('Other Expenses', 'इतर खर्च', 'ACTIVE')
-ON DUPLICATE KEY UPDATE `marathi_name` = VALUES(`marathi_name`);
+ON DUPLICATE KEY UPDATE `category_name` = `expense_categories`.`category_name`;
 
 -- 4. Initial Example Commodities
 INSERT INTO `commodities` (`commodity_name`, `marathi_name`, `unit`, `status`)
@@ -65,5 +63,5 @@ VALUES
     ('Brinjal', 'वांगे', 'BAG', 'ACTIVE'),
     ('Coriander', 'कोथिंबीर', 'NAG', 'ACTIVE'),
     ('Fenugreek', 'मेथी', 'NAG', 'ACTIVE')
-ON DUPLICATE KEY UPDATE `marathi_name` = VALUES(`marathi_name`);
+ON DUPLICATE KEY UPDATE `commodity_name` = `commodities`.`commodity_name`;
 

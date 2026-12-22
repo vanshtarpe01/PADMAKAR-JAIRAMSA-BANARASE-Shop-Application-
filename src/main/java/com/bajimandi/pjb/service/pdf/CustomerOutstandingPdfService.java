@@ -53,11 +53,11 @@ public class CustomerOutstandingPdfService {
         document.add(PdfHeaderBuilder.buildShopHeader(settings));
 
         String subtitle = (searchFilter != null && !searchFilter.isBlank()) ? "Filter: \"" + searchFilter + "\"" : "All Registered Customers";
-        document.add(PdfHeaderBuilder.buildReportTitleBanner("CUSTOMER UDHARI OUTSTANDING REPORT (ग्राहक उधारी येणे बाकी अहवाल)", subtitle, "Internal Dalal Accounting • As of Today"));
+        document.add(PdfHeaderBuilder.buildReportTitleBanner("CUSTOMER UDHARI OUTSTANDING REPORT", subtitle, "Internal Dalal Accounting • As of Today"));
 
         float[] widths = {8f, 22f, 16f, 13f, 13f, 14f, 14f};
         PdfTableBuilder table = PdfTableBuilder.create(widths)
-                .addHeaders("Code", "Customer (ग्राहक)", "Business / Village", "Finalized Sales", "Allocated Paid", "Pending Udhari", "Customer Advance");
+                .addHeaders("Code", "Customer", "Business / Village", "Finalized Sales", "Allocated Paid", "Pending Udhari", "Customer Advance");
 
         if (rows == null || rows.isEmpty()) {
             table.addEmptyNotice("No customer records found matching the criteria.");
